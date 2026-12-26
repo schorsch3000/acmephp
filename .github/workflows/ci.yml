@@ -57,9 +57,15 @@ jobs:
       - name: Build reference ACME
         run: tools/fetch-acme.sh
       - name: Unit tests
-        run: composer test
+        run: composer test -- --log-junit var/junit-unit.xml
+      - name: Report failed unit tests as annotations
+        if: failure()
+        run: php tools/ci-annotate.php var/junit-unit.xml
       - name: End-to-end tests against the C version
-        run: composer test:e2e
+        run: composer test:e2e -- --log-junit var/junit-e2e.xml
+      - name: Report failed tests as annotations
+        if: failure()
+        run: php tools/ci-annotate.php var/junit-e2e.xml
       - name: Differential fuzzing
         run: |
           php tools/fuzz.php 1000
@@ -119,9 +125,15 @@ jobs:
       - name: Build reference ACME
         run: tools/fetch-acme.sh
       - name: Unit tests
-        run: composer test
+        run: composer test -- --log-junit var/junit-unit.xml
+      - name: Report failed unit tests as annotations
+        if: failure()
+        run: php tools/ci-annotate.php var/junit-unit.xml
       - name: End-to-end tests against the C version
-        run: composer test:e2e
+        run: composer test:e2e -- --log-junit var/junit-e2e.xml
+      - name: Report failed tests as annotations
+        if: failure()
+        run: php tools/ci-annotate.php var/junit-e2e.xml
       - name: Differential fuzzing
         run: |
           php tools/fuzz.php 1000
