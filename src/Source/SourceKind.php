@@ -16,14 +16,8 @@ declare(strict_types=1);
 
 namespace AcmePhp\Source;
 
-/**
- * How the assembler wants to use a requested source.
- */
-enum SourceKind
+class SourceKind
 {
-    /** Included as source code: entry file, "!source", "!src". */
-    case Text;
-
-    /** Included as raw data: "!binary", "!bin". */
-    case Binary;
+    public const Text = 'text';
+    public const Binary = 'binary';
 }

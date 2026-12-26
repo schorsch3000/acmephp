@@ -21,11 +21,19 @@ namespace AcmePhp\Internal;
  *
  * @internal
  */
-final readonly class Block
+final class Block
 {
-    public function __construct(
-        public int $line,
-        public string $body,
-    ) {
+    /**
+     * @readonly
+     */
+    public int $line;
+    /**
+     * @readonly
+     */
+    public string $body;
+    public function __construct(int $line, string $body)
+    {
+        $this->line = $line;
+        $this->body = $body;
     }
 }

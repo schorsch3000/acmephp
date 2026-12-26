@@ -25,8 +25,12 @@ use AcmePhp\Internal\Value\Num;
  *
  * @internal
  */
-final readonly class Mnemonics
+final class Mnemonics
 {
+    /**
+     * @readonly
+     */
+    private Engine $e;
     // indexing
     private const INDEX_NONE = 0;
     private const INDEX_S = 1;
@@ -522,9 +526,9 @@ final readonly class Mnemonics
         'nop' => [self::GROUP_PREFIX, 0xea],
     ];
 
-    public function __construct(
-        private Engine $e,
-    ) {
+    public function __construct(Engine $e)
+    {
+        $this->e = $e;
     }
 
     /**
@@ -532,21 +536,34 @@ final readonly class Mnemonics
      */
     private function tree(string $name): array
     {
-        return match ($name) {
-            '6502' => self::TREE_6502,
-            '6502undoc1' => self::TREE_6502UNDOC1,
-            'UNDOC2' => $this->e->dialect >= Engine::V0_95_2 ? self::TREE_6502UNDOC2A : self::TREE_6502UNDOC2B,
-            'c64dtv2' => self::TREE_C64DTV2,
-            '65c02' => self::TREE_65C02,
-            'bitmanips' => self::TREE_BITMANIPS,
-            'stp_wai' => self::TREE_STP_WAI,
-            '65816' => self::TREE_65816,
-            '65ce02' => self::TREE_65CE02,
-            'aug' => self::TREE_AUG,
-            'map_eom' => self::TREE_MAP_EOM,
-            'm65' => self::TREE_M65,
-            default => [],
-        };
+        switch ($name) {
+            case '6502':
+                return self::TREE_6502;
+            case '6502undoc1':
+                return self::TREE_6502UNDOC1;
+            case 'UNDOC2':
+                return $this->e->dialect >= Engine::V0_95_2 ? self::TREE_6502UNDOC2A : self::TREE_6502UNDOC2B;
+            case 'c64dtv2':
+                return self::TREE_C64DTV2;
+            case '65c02':
+                return self::TREE_65C02;
+            case 'bitmanips':
+                return self::TREE_BITMANIPS;
+            case 'stp_wai':
+                return self::TREE_STP_WAI;
+            case '65816':
+                return self::TREE_65816;
+            case '65ce02':
+                return self::TREE_65CE02;
+            case 'aug':
+                return self::TREE_AUG;
+            case 'map_eom':
+                return self::TREE_MAP_EOM;
+            case 'm65':
+                return self::TREE_M65;
+            default:
+                return [];
+        }
     }
 
     /**
@@ -582,24 +599,52 @@ final readonly class Mnemonics
             $this->e->out->byte(0x42);
         }
 
-        $parseError = match ($group) {
-            self::GROUP_ACCU => $this->groupMain($code, $flags),
-            self::GROUP_MISC => $this->groupMisc($code, $flags & self::IMMASK),
-            self::GROUP_ALLJUMPS => $this->groupJump($code),
-            self::GROUP_IMPLIEDONLY => $this->groupOnlyImpliedAddressing($code),
-            self::GROUP_IMMEDIATEONLY => $this->groupOnlyImmediateAddressing($code),
-            self::GROUP_RELATIVE8 => $this->groupStdBranches($code),
-            self::GROUP_BITBRANCH => $this->groupBbrBbs($code),
-            self::GROUP_REL16_2 => $this->groupRelative16($code, 2),
-            self::GROUP_REL16_3 => $this->groupRelative16($code, 3),
-            self::GROUP_REL8OR16 => $this->e->dialect >= Engine::V0_98
-                ? $this->groupRelative8or16($code, $code + 3)
-                : $this->groupStdBranches($code),
-            self::GROUP_BOTHMOVES => $this->groupMvnMvp($code),
-            self::GROUP_ZPONLY => $this->groupOnlyZp($code),
-            self::GROUP_PREFIX => $this->groupPrefix($code),
-            default => $this->e->bug('IllegalGroupIndex'),
-        };
+        switch ($group) {
+            case self::GROUP_ACCU:
+                $parseError = $this->groupMain($code, $flags);
+                break;
+            case self::GROUP_MISC:
+                $parseError = $this->groupMisc($code, $flags & self::IMMASK);
+                break;
+            case self::GROUP_ALLJUMPS:
+                $parseError = $this->groupJump($code);
+                break;
+            case self::GROUP_IMPLIEDONLY:
+                $parseError = $this->groupOnlyImpliedAddressing($code);
+                break;
+            case self::GROUP_IMMEDIATEONLY:
+                $parseError = $this->groupOnlyImmediateAddressing($code);
+                break;
+            case self::GROUP_RELATIVE8:
+                $parseError = $this->groupStdBranches($code);
+                break;
+            case self::GROUP_BITBRANCH:
+                $parseError = $this->groupBbrBbs($code);
+                break;
+            case self::GROUP_REL16_2:
+                $parseError = $this->groupRelative16($code, 2);
+                break;
+            case self::GROUP_REL16_3:
+                $parseError = $this->groupRelative16($code, 3);
+                break;
+            case self::GROUP_REL8OR16:
+                $parseError = $this->e->dialect >= Engine::V0_98
+                    ? $this->groupRelative8or16($code, $code + 3)
+                    : $this->groupStdBranches($code);
+                break;
+            case self::GROUP_BOTHMOVES:
+                $parseError = $this->groupMvnMvp($code);
+                break;
+            case self::GROUP_ZPONLY:
+                $parseError = $this->groupOnlyZp($code);
+                break;
+            case self::GROUP_PREFIX:
+                $parseError = $this->groupPrefix($code);
+                break;
+            default:
+                $parseError = $this->e->bug('IllegalGroupIndex');
+                break;
+        }
         if ($parseError) {
             $this->e->in->skipRemainder();
         } else {

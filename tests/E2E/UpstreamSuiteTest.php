@@ -7,7 +7,6 @@ namespace AcmePhp\Tests\E2E;
 use AcmePhp\Assembler;
 use AcmePhp\OutputFormat;
 use AcmePhp\Source\Source;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -50,7 +49,7 @@ final class UpstreamSuiteTest extends TestCase
             $files = glob($testing . '/' . $suite . '/*.a');
             foreach ($files === false ? [] : $files as $file) {
                 $entry = basename($file);
-                if ($suite === 'cpus' && !str_starts_with($entry, 'test-')) {
+                if ($suite === 'cpus' && strncmp($entry, 'test-', strlen('test-')) !== 0) {
                     continue;
                 }
 
@@ -80,7 +79,7 @@ final class UpstreamSuiteTest extends TestCase
             ['trigono.a', ['-f', 'plain']],
         ];
         foreach ($programs as [$entry, $extra]) {
-            $all = [...$flags, ...$extra];
+            $all = array_merge($flags, $extra);
             yield 'examples/' . $entry . ' ' . implode(' ', $all) => [$directory, $entry, $all, null];
         }
     }
@@ -114,8 +113,8 @@ final class UpstreamSuiteTest extends TestCase
 
     /**
      * @param list<string> $flags
+     * @dataProvider caseProvider
      */
-    #[DataProvider('caseProvider')]
     public function testMatchesReference(string $directory, string $entry, array $flags, ?string $sourceOutputFile): void
     {
         if (!ReferenceAcme::isAvailable() || $directory === '') {
@@ -138,21 +137,21 @@ final class UpstreamSuiteTest extends TestCase
         $result = $assembler->assemble();
 
         self::assertSame($expected->exitCode === 0, $result->isSuccess(), 'success');
-        self::assertSame($expected->diagnostics, array_map(strval(...), $result->diagnostics()), 'diagnostics');
+        self::assertSame($expected->diagnostics, array_map(\Closure::fromCallable('strval'), $result->diagnostics()), 'diagnostics');
         if ($expected->binary !== null) {
             self::assertSame(bin2hex($expected->binary), bin2hex($result->toString()), 'binary');
         }
 
         if ($expected->symbolList !== null) {
-            self::assertSame($expected->symbolList, $result->symbolList()?->toString(), 'symbol list');
+            self::assertSame($expected->symbolList, ($nullsafeVariable1 = $result->symbolList()) ? $nullsafeVariable1->toString() : null, 'symbol list');
         }
 
         if ($expected->viceLabels !== null) {
-            self::assertSame($expected->viceLabels, $result->viceLabels()?->toString(), 'vice labels');
+            self::assertSame($expected->viceLabels, ($nullsafeVariable2 = $result->viceLabels()) ? $nullsafeVariable2->toString() : null, 'vice labels');
         }
 
         if ($expected->report !== null) {
-            self::assertSame($expected->report, $result->report()?->toString(), 'report');
+            self::assertSame($expected->report, ($nullsafeVariable3 = $result->report()) ? $nullsafeVariable3->toString() : null, 'report');
         }
     }
 
@@ -171,7 +170,7 @@ final class UpstreamSuiteTest extends TestCase
                 continue;
             }
 
-            $name = substr($file->getPathname(), strlen($workDir) + 1);
+            $name = (string) substr($file->getPathname(), strlen($workDir) + 1);
             if (in_array($name, ReferenceAcme::GENERATED, true)) {
                 continue;
             }
@@ -184,7 +183,7 @@ final class UpstreamSuiteTest extends TestCase
         $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($library, \FilesystemIterator::SKIP_DOTS));
         foreach ($iterator as $file) {
             if ($file instanceof \SplFileInfo && $file->isFile()) {
-                $name = substr($file->getPathname(), strlen($library) + 1);
+                $name = (string) substr($file->getPathname(), strlen($library) + 1);
                 $assembler->addLibrarySource($name, Source::binary((string) file_get_contents($file->getPathname())));
             }
         }
@@ -206,7 +205,7 @@ final class UpstreamSuiteTest extends TestCase
             } elseif ($flag === '--dialect') {
                 $assembler->setDialect($flags[++$i]);
             } elseif ($flag === '-f') {
-                $format = OutputFormat::from($flags[++$i]);
+                $format = \AcmePhp\Internal\EnumCompat::from(\AcmePhp\OutputFormat::class, $flags[++$i]);
             } elseif (preg_match('/^-D(\w+)=(-?\d+)$/', $flag, $match) === 1) {
                 $assembler->setVariable($match[1], (int) $match[2]);
             } else {

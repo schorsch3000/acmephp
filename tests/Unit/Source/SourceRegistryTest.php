@@ -86,15 +86,20 @@ final class SourceRegistryTest extends TestCase
 
 final class RecordingResolver implements SourceResolver
 {
+    /**
+     * @var array<string, Source>
+     * @readonly
+     */
+    private array $known;
     /** @var list<SourceRequest> */
     public array $requests = [];
 
     /**
      * @param array<string, Source> $known
      */
-    public function __construct(
-        private readonly array $known,
-    ) {
+    public function __construct(array $known)
+    {
+        $this->known = $known;
     }
 
     public function resolve(SourceRequest $request): ?Source

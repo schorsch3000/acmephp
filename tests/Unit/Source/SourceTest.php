@@ -99,7 +99,7 @@ final class SourceTest extends TestCase
     /**
      * @return resource
      */
-    private function memoryStream(string $contents): mixed
+    private function memoryStream(string $contents)
     {
         $handle = fopen('php://memory', 'w+b');
         self::assertNotFalse($handle);

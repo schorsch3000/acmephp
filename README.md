@@ -1,5 +1,9 @@
 # acmephp
 
+> This is the build for PHP 7.4 to 8.1, generated automatically from the
+> PHP 8.2 sources. The enums `Cpu`, `OutputFormat` and `Severity` are classes
+> with string constants here, e.g. `Cpu::Wdc65c02` is the string `"65c02"`.
+
 [![CI](https://github.com/schorsch3000/acmephp/actions/workflows/ci.yml/badge.svg)](https://github.com/schorsch3000/acmephp/actions/workflows/ci.yml)
 
 A PHP port of [ACME](https://sourceforge.net/projects/acme-crossass/), the

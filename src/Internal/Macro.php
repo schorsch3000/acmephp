@@ -19,16 +19,36 @@ namespace AcmePhp\Internal;
 /**
  * @internal
  */
-final readonly class Macro
+final class Macro
 {
-    public function __construct(
-        public string $file,
-        public int $line,
+    /**
+     * @readonly
+     */
+    public string $file;
+    /**
+     * @readonly
+     */
+    public int $line;
+    /**
+     * @readonly
+     */
+    public string $name;
+    /**
+     * @readonly
+     */
+    public string $parameters;
+    /**
+     * @readonly
+     */
+    public Block $body;
+    public function __construct(string $file, int $line, string $name, string $parameters, Block $body)
+    {
+        $this->file = $file;
+        $this->line = $line;
         /** original name, used as section title */
-        public string $name,
+        $this->name = $name;
         /** formal parameters, comma-separated, terminated with EOS */
-        public string $parameters,
-        public Block $body,
-    ) {
+        $this->parameters = $parameters;
+        $this->body = $body;
     }
 }

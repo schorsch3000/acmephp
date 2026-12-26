@@ -23,6 +23,22 @@ namespace AcmePhp\Internal;
  */
 final class CpuType
 {
+    /**
+     * @readonly
+     */
+    public string $mnemonics;
+    /**
+     * @readonly
+     */
+    public int $flags;
+    /**
+     * @readonly
+     */
+    public int $dummyPc = 0x200;
+    /**
+     * @readonly
+     */
+    public int $defaultAlignValue = 234;
     public const INDIRECTJMPBUGGY = 1;
     public const SUPPORTSLONGREGS = 2;
     public const B8_AND_AB_NEED_0_ARG = 4;
@@ -47,13 +63,13 @@ final class CpuType
     /** @var array<int|string, CpuType> (numeric names become int keys) */
     private static array $instances = [];
 
-    private function __construct(
+    private function __construct(string $mnemonics, int $flags, int $dummyPc = 0x200, int $defaultAlignValue = 234)
+    {
         /** name of the mnemonic set, see Mnemonics */
-        public readonly string $mnemonics,
-        public readonly int $flags,
-        public readonly int $dummyPc = 0x200,
-        public readonly int $defaultAlignValue = 234,	// NOP
-    ) {
+        $this->mnemonics = $mnemonics;
+        $this->flags = $flags;
+        $this->dummyPc = $dummyPc;
+        $this->defaultAlignValue = $defaultAlignValue;
     }
 
     /**

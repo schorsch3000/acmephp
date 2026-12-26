@@ -31,6 +31,10 @@ use AcmePhp\Source\SourceKind;
  */
 final class Input
 {
+    /**
+     * @readonly
+     */
+    private Engine $e;
     // special characters in "high-level format"
     public const EOS = 0;
     public const SOB = 0x7B;	// '{'
@@ -72,8 +76,9 @@ final class Input
     private bool $substEnabled = true;
 
     public function __construct(
-        private readonly Engine $e,
+        Engine $e
     ) {
+        $this->e = $e;
         $this->cur = new InputState();
     }
 
@@ -436,14 +441,20 @@ final class Input
 
     private static function repr(int $char): string
     {
-        return match (true) {
-            $char === self::EOS => 'end-of-statement',
-            $char === self::SOL => 'start-of-line',
-            $char === self::EOF => 'EOF',
-            $char === 0x27 => "\"'\"",
-            $char >= 32 && $char < 127 => "'" . chr($char) . "'",
-            default => sprintf('0x%02x', $char),
-        };
+        switch (true) {
+            case $char === self::EOS:
+                return 'end-of-statement';
+            case $char === self::SOL:
+                return 'start-of-line';
+            case $char === self::EOF:
+                return 'EOF';
+            case $char === 0x27:
+                return "\"'\"";
+            case $char >= 32 && $char < 127:
+                return "'" . chr($char) . "'";
+            default:
+                return sprintf('0x%02x', $char);
+        }
     }
 
     private function syntaxErrorExpected(int $char): void
@@ -889,7 +900,7 @@ final class Input
         for ($i = 0; $i < $length; ++$i) {
             $byte = ord($text[$i]);
             if ($byte === 0) {
-                return substr($text, 0, $i);
+                return (string) substr($text, 0, $i);
             }
 
             if ($byte <= 0x5A || $byte >= 0x80) {
@@ -1023,7 +1034,7 @@ final class Input
 
         $position = strrpos($this->pathrefFilename, '/');
 
-        return $position === false ? '' : substr($this->pathrefFilename, 0, $position + 1);
+        return $position === false ? '' : (string) substr($this->pathrefFilename, 0, $position + 1);
     }
 
     /**
@@ -1062,7 +1073,7 @@ final class Input
     {
         $nul = strpos($text, "\0");
 
-        return $nul === false ? $text : substr($text, 0, $nul);
+        return $nul === false ? $text : (string) substr($text, 0, $nul);
     }
 
     /**
@@ -1162,11 +1173,17 @@ final class Input
         $this->reportFlush();
         $this->cur = clone $saved[0];
         $this->gb = $saved[1];
-        match ($this->cur->src) {
-            InputState::SRC_NONE => $this->reportInputChange('done', ''),
-            InputState::SRC_FILE => $this->reportInputChange('Source: ', $this->cur->file),
-            default => $this->reportInputChange('back', ''),
-        };
+        switch ($this->cur->src) {
+            case InputState::SRC_NONE:
+                $this->reportInputChange('done', '');
+                break;
+            case InputState::SRC_FILE:
+                $this->reportInputChange('Source: ', $this->cur->file);
+                break;
+            default:
+                $this->reportInputChange('back', '');
+                break;
+        }
     }
 
     /**
@@ -1177,7 +1194,7 @@ final class Input
      *
      * @phpstan-impure
      */
-    public function openInput(bool $usesLib, bool $absolute, SourceKind $kind): ?array
+    public function openInput(bool $usesLib, bool $absolute, string $kind): ?array
     {
         $name = self::cString($this->e->dyna);
         if ($usesLib) {
@@ -1188,7 +1205,7 @@ final class Input
                     return ['<' . $name . '>', $source];
                 }
 
-                if ($libraryPath !== '' && !str_ends_with($libraryPath, '/')) {
+                if ($libraryPath !== '' && substr_compare($libraryPath, '/', -strlen('/')) !== 0) {
                     $libraryPath .= '/';
                 }
 
@@ -1197,7 +1214,7 @@ final class Input
         } else {
             $candidates = [($absolute ? '' : $this->defaultPath()) . $name];
             foreach ($this->includePaths as $path) {
-                if ($path !== '' && !str_ends_with($path, '/')) {
+                if ($path !== '' && substr_compare($path, '/', -strlen('/')) !== 0) {
                     $path .= '/';
                 }
 

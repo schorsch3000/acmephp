@@ -16,13 +16,10 @@ declare(strict_types=1);
 
 namespace AcmePhp\Source;
 
-/**
- * Where the contents of a Source come from.
- */
-enum SourceOrigin
+class SourceOrigin
 {
-    case Text;
-    case Binary;
-    case Path;
-    case Handle;
+    public const Text = 'text';
+    public const Binary = 'binary';
+    public const Path = 'path';
+    public const Handle = 'handle';
 }

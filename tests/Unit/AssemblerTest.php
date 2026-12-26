@@ -10,7 +10,6 @@ use AcmePhp\Exception\ConfigurationException;
 use AcmePhp\OutputFormat;
 use AcmePhp\Severity;
 use AcmePhp\Source\Source;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AssemblerTest extends TestCase
@@ -123,7 +122,11 @@ final class AssemblerTest extends TestCase
         yield 'space' => ['a b'];
     }
 
-    #[DataProvider('invalidSymbolProvider')]
+    /**
+
+     * @dataProvider invalidSymbolProvider
+
+     */
     public function testInvalidSymbolNamesAreRejected(string $name): void
     {
         $this->expectException(ConfigurationException::class);

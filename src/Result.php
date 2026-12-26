@@ -23,21 +23,54 @@ use AcmePhp\Output\Output;
  *
  * The toString()/writeTo()/output() shortcuts act on the assembled binary.
  */
-final readonly class Result
+final class Result
 {
+    /**
+     * @readonly
+     */
+    private Output $binary;
+    /**
+     * @var list<Diagnostic>
+     * @readonly
+     */
+    private array $diagnostics = [];
+    /**
+     * @readonly
+     */
+    private ?Output $symbolList = null;
+    /**
+     * @readonly
+     */
+    private ?Output $viceLabels = null;
+    /**
+     * @readonly
+     */
+    private ?Output $report = null;
+    /**
+     * @readonly
+     */
+    private ?string $outputFilename = null;
+    /**
+     * @readonly
+     */
+    private ?string $symbolListFilename = null;
+    /**
+     * @readonly
+     */
+    private ?bool $success = null;
     /**
      * @param list<Diagnostic> $diagnostics
      */
-    public function __construct(
-        private Output $binary,
-        private array $diagnostics = [],
-        private ?Output $symbolList = null,
-        private ?Output $viceLabels = null,
-        private ?Output $report = null,
-        private ?string $outputFilename = null,
-        private ?string $symbolListFilename = null,
-        private ?bool $success = null,
-    ) {
+    public function __construct(Output $binary, array $diagnostics = [], ?Output $symbolList = null, ?Output $viceLabels = null, ?Output $report = null, ?string $outputFilename = null, ?string $symbolListFilename = null, ?bool $success = null)
+    {
+        $this->binary = $binary;
+        $this->diagnostics = $diagnostics;
+        $this->symbolList = $symbolList;
+        $this->viceLabels = $viceLabels;
+        $this->report = $report;
+        $this->outputFilename = $outputFilename;
+        $this->symbolListFilename = $symbolListFilename;
+        $this->success = $success;
     }
 
     /**
@@ -125,9 +158,9 @@ final readonly class Result
     }
 
     /**
-     * @param string|resource $target file path or open writable stream
+     * @param mixed $target file path or open writable stream
      */
-    public function writeTo(mixed $target): void
+    public function writeTo($target): void
     {
         $this->binary->writeTo($target);
     }

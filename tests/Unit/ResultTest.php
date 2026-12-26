@@ -60,9 +60,9 @@ final class ResultTest extends TestCase
     {
         $result = new Result(new Output(''), [], new Output('sym'), new Output('vice'), new Output('rep'));
 
-        self::assertSame('sym', $result->symbolList()?->toString());
-        self::assertSame('vice', $result->viceLabels()?->toString());
-        self::assertSame('rep', $result->report()?->toString());
+        self::assertSame('sym', ($nullsafeVariable1 = $result->symbolList()) ? $nullsafeVariable1->toString() : null);
+        self::assertSame('vice', ($nullsafeVariable2 = $result->viceLabels()) ? $nullsafeVariable2->toString() : null);
+        self::assertSame('rep', ($nullsafeVariable3 = $result->report()) ? $nullsafeVariable3->toString() : null);
     }
 
     public function testDiagnosticFormatting(): void

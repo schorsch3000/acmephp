@@ -21,11 +21,19 @@ namespace AcmePhp\Internal;
  *
  * @internal
  */
-final readonly class PseudoPc
+final class PseudoPc
 {
-    public function __construct(
-        public ?PseudoPc $outer,
-        public int $offset,
-    ) {
+    /**
+     * @readonly
+     */
+    public ?PseudoPc $outer;
+    /**
+     * @readonly
+     */
+    public int $offset;
+    public function __construct(?PseudoPc $outer, int $offset)
+    {
+        $this->outer = $outer;
+        $this->offset = $offset;
     }
 }

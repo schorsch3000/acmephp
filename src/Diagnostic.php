@@ -19,15 +19,35 @@ namespace AcmePhp;
 /**
  * One warning or error produced during assembly.
  */
-final readonly class Diagnostic implements \Stringable
+final class Diagnostic
 {
-    public function __construct(
-        public Severity $severity,
-        public string $message,
-        public ?string $file = null,
-        public ?int $line = null,
-        public ?string $section = null,
-    ) {
+    /**
+     * @readonly
+     */
+    public string $severity;
+    /**
+     * @readonly
+     */
+    public string $message;
+    /**
+     * @readonly
+     */
+    public ?string $file = null;
+    /**
+     * @readonly
+     */
+    public ?int $line = null;
+    /**
+     * @readonly
+     */
+    public ?string $section = null;
+    public function __construct(string $severity, string $message, ?string $file = null, ?int $line = null, ?string $section = null)
+    {
+        $this->severity = $severity;
+        $this->message = $message;
+        $this->file = $file;
+        $this->line = $line;
+        $this->section = $section;
     }
 
     public function isError(): bool
@@ -41,13 +61,23 @@ final readonly class Diagnostic implements \Stringable
      */
     public function __toString(): string
     {
-        $type = match ($this->severity) {
-            Severity::Debug => 'Debug',
-            Severity::Info => 'Info',
-            Severity::Warning => 'Warning',
-            Severity::Error => 'Error',
-            Severity::Serious => 'Serious error',
-        };
+        switch ($this->severity) {
+            case Severity::Debug:
+                $type = 'Debug';
+                break;
+            case Severity::Info:
+                $type = 'Info';
+                break;
+            case Severity::Warning:
+                $type = 'Warning';
+                break;
+            case Severity::Error:
+                $type = 'Error';
+                break;
+            case Severity::Serious:
+                $type = 'Serious error';
+                break;
+        }
         if ($this->file === null) {
             return sprintf('%s: %s', $type, $this->message);
         }

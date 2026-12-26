@@ -25,15 +25,23 @@ use AcmePhp\Internal\Value\Value;
  */
 final class Macros
 {
-    private readonly Forest $macros;
+    /**
+     * @readonly
+     */
+    private Engine $e;
+    /**
+     * @readonly
+     */
+    private Forest $macros;
 
     private string $userMacroName = '';
 
     private string $internalName = '';
 
     public function __construct(
-        private readonly Engine $e,
+        Engine $e
     ) {
+        $this->e = $e;
         $this->macros = new Forest();
     }
 

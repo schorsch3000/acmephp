@@ -53,9 +53,9 @@ final class Assembler
     /** @var array<string, int|float|string> */
     private array $variables = [];
 
-    private Cpu $cpu = Cpu::Mos6502;
+    private string $cpu = Cpu::Mos6502;
 
-    private ?OutputFormat $outputFormat = null;
+    private ?string $outputFormat = null;
 
     private ?int $initialPc = null;
 
@@ -136,7 +136,7 @@ final class Assembler
      */
     public function setEntry(string $name, string ...$more): self
     {
-        $this->entries = array_map($this->checkName(...), [$name, ...array_values($more)]);
+        $this->entries = array_map(\Closure::fromCallable([$this, 'checkName']), array_merge([$name], array_values($more)));
 
         return $this;
     }
@@ -145,8 +145,9 @@ final class Assembler
      * Predefine a global symbol, like "-D NAME=VALUE".
      * Integers in the range -2^31 .. 2^32-1 are accepted and stored as 32-bit
      * values, so 0xffffffff becomes -1, as in ACME.
+     * @param float|int|string $value
      */
-    public function setVariable(string $name, int|float|string $value): self
+    public function setVariable(string $name, $value): self
     {
         if (preg_match(self::SYMBOL_PATTERN, $name) !== 1) {
             throw new ConfigurationException(sprintf('Invalid symbol name "%s".', $name));
@@ -173,7 +174,7 @@ final class Assembler
         return $this;
     }
 
-    public function setCpu(Cpu|string $cpu): self
+    public function setCpu(string $cpu): self
     {
         $this->cpu = is_string($cpu) ? $this->enumValue(Cpu::class, $cpu, 'CPU') : $cpu;
 
@@ -184,7 +185,7 @@ final class Assembler
      * Output file format, like "--format". If not set, the format given by
      * "!to" in the source is used, or "plain" if there is none.
      */
-    public function setOutputFormat(OutputFormat|string|null $format): self
+    public function setOutputFormat(?string $format): self
     {
         $this->outputFormat = is_string($format) ? $this->enumValue(OutputFormat::class, $format, 'output format') : $format;
 
@@ -409,30 +410,30 @@ final class Assembler
     public function options(): Options
     {
         return new Options(
-            cpu: $this->cpu,
-            outputFormat: $this->outputFormat,
-            variables: $this->variables,
-            initialPc: $this->initialPc,
-            initMem: $this->initMem,
-            outputStart: $this->outputStart,
-            outputEnd: $this->outputEnd,
-            maxErrors: $this->maxErrors,
-            maxDepth: $this->maxDepth,
-            symbolList: $this->symbolList,
-            viceLabels: $this->viceLabels,
-            report: $this->report,
-            strict: $this->strict,
-            strictSegments: $this->strictSegments,
-            ignoreZeroes: $this->ignoreZeroes,
-            fullStop: $this->fullStop,
-            dialect: $this->dialect,
-            testFeatures: $this->testFeatures,
-            warnLabelIndent: $this->warnLabelIndent,
-            warnBinaryLength: $this->warnBinaryLength,
-            warnTypeMismatch: $this->warnTypeMismatch,
-            debugLevel: $this->debugLevel,
-            includePaths: $this->includePaths,
-            libraryPath: $this->libraryPath,
+            $this->cpu,
+            $this->outputFormat,
+            $this->variables,
+            $this->initialPc,
+            $this->initMem,
+            $this->outputStart,
+            $this->outputEnd,
+            $this->maxErrors,
+            $this->maxDepth,
+            $this->symbolList,
+            $this->viceLabels,
+            $this->report,
+            $this->strict,
+            $this->strictSegments,
+            $this->ignoreZeroes,
+            $this->fullStop,
+            $this->dialect,
+            $this->testFeatures,
+            $this->warnLabelIndent,
+            $this->warnBinaryLength,
+            $this->warnTypeMismatch,
+            $this->debugLevel,
+            $this->includePaths,
+            $this->libraryPath,
         );
     }
 
@@ -474,7 +475,7 @@ final class Assembler
 
     private function checkName(string $name): string
     {
-        if ($name === '' || str_contains($name, "\0")) {
+        if ($name === '' || strpos($name, "\0") !== false) {
             throw new ConfigurationException('Source name must be non-empty and must not contain NUL bytes.');
         }
 
@@ -497,11 +498,11 @@ final class Assembler
      *
      * @return T
      */
-    private function enumValue(string $enum, string $value, string $what): \BackedEnum
+    private function enumValue(string $enum, string $value, string $what): string
     {
-        $case = $enum::tryFrom(strtolower($value));
+        $case = \AcmePhp\Internal\EnumCompat::tryFrom($enum, strtolower($value));
         if ($case === null) {
-            $valid = implode(', ', array_map(static fn (\BackedEnum $case): string => (string) $case->value, $enum::cases()));
+            $valid = implode(', ', array_map(static fn (string $case): string => (string) $case, \AcmePhp\Internal\EnumCompat::cases($enum)));
 
             throw new ConfigurationException(sprintf('Unknown %s "%s", valid: %s.', $what, $value, $valid));
         }

@@ -21,8 +21,25 @@ namespace AcmePhp\Internal\Value;
  *
  * @internal
  */
-final readonly class Num implements Value
+final class Num implements Value
 {
+    /**
+     * @readonly
+     */
+    public int $ntype;
+    /**
+     * @readonly
+     */
+    public int $flags;
+    /**
+     * @readonly
+     * @var float|int
+     */
+    public $val;
+    /**
+     * @readonly
+     */
+    public int $refs;
     public const UNDEFINED = 0;
     public const INT = 1;
     public const FLOAT = 2;
@@ -35,12 +52,15 @@ final readonly class Num implements Value
     public const FITS_BYTE = 8;
     public const EVER_UNDEFINED = 16;
 
-    public function __construct(
-        public int $ntype,
-        public int $flags,
-        public int|float $val,
-        public int $refs,
-    ) {
+    /**
+     * @param float|int $val
+     */
+    public function __construct(int $ntype, int $flags, $val, int $refs)
+    {
+        $this->ntype = $ntype;
+        $this->flags = $flags;
+        $this->val = $val;
+        $this->refs = $refs;
     }
 
     public static function int(int $value, int $flags = 0, int $refs = 0): self
@@ -78,7 +98,10 @@ final readonly class Num implements Value
         return (float) $this->val;
     }
 
-    public function with(?int $ntype = null, ?int $flags = null, int|float|null $val = null, ?int $refs = null): self
+    /**
+     * @param float|int|null $val
+     */
+    public function with(?int $ntype = null, ?int $flags = null, $val = null, ?int $refs = null): self
     {
         return new self($ntype ?? $this->ntype, $flags ?? $this->flags, $val ?? $this->val, $refs ?? $this->refs);
     }

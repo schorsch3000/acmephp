@@ -30,7 +30,10 @@ if (!ReferenceAcme::isAvailable()) {
     exit(1);
 }
 
-function pick(array $items): mixed
+/**
+ * @return mixed
+ */
+function pick(array $items)
 {
     return $items[mt_rand(0, count($items) - 1)];
 }
@@ -39,32 +42,52 @@ function number(): string
 {
     global $clean;
     if ($clean) {
-        return match (mt_rand(0, 6)) {
-            0 => (string) mt_rand(0, 255),
-            1 => '$' . dechex(mt_rand(0, 0xFF)),
-            2 => '%' . str_pad(decbin(mt_rand(0, 255)), 8, '0', STR_PAD_LEFT),
-            3 => "'" . chr(mt_rand(0x41, 0x5A)) . "'",
-            4 => pick(['sym1', 'sym2', 'label1', 'label2', 'label3']),
-            5 => '<' . pick(['label1', 'label2', '*', 'fwd']),
-            default => mt_rand(1, 9) . '.' . mt_rand(0, 9),
-        };
+        switch (mt_rand(0, 6)) {
+            case 0:
+                return (string) mt_rand(0, 255);
+            case 1:
+                return '$' . dechex(mt_rand(0, 0xFF));
+            case 2:
+                return '%' . str_pad(decbin(mt_rand(0, 255)), 8, '0', STR_PAD_LEFT);
+            case 3:
+                return "'" . chr(mt_rand(0x41, 0x5A)) . "'";
+            case 4:
+                return pick(['sym1', 'sym2', 'label1', 'label2', 'label3']);
+            case 5:
+                return '<' . pick(['label1', 'label2', '*', 'fwd']);
+            default:
+                return mt_rand(1, 9) . '.' . mt_rand(0, 9);
+        }
     }
 
-    return match (mt_rand(0, 12)) {
-        0 => (string) mt_rand(0, 255),
-        1 => (string) mt_rand(0, 70000),
-        2 => '$' . dechex(mt_rand(0, 0xFFFF)),
-        3 => '$' . str_pad(dechex(mt_rand(0, 255)), mt_rand(1, 6), '0', STR_PAD_LEFT),
-        4 => '%' . decbin(mt_rand(0, 255)),
-        5 => '&' . decoct(mt_rand(0, 4095)),
-        6 => mt_rand(0, 100) . '.' . mt_rand(0, 999),
-        7 => "'" . chr(mt_rand(0x41, 0x5A)) . "'",
-        8 => '0x' . dechex(mt_rand(0, 0xFFFFFFFF)),
-        9 => (string) mt_rand(2000000000, 2147483647),
-        10 => pick(['sym1', 'sym2', 'label1', '.local', 'undefined_sym', '*', 'fl']),
-        11 => '"' . pick(['', 'a', 'abc', 'Hello']) . '"',
-        default => '[' . number() . ', ' . number() . ']',
-    };
+    switch (mt_rand(0, 12)) {
+        case 0:
+            return (string) mt_rand(0, 255);
+        case 1:
+            return (string) mt_rand(0, 70000);
+        case 2:
+            return '$' . dechex(mt_rand(0, 0xFFFF));
+        case 3:
+            return '$' . str_pad(dechex(mt_rand(0, 255)), mt_rand(1, 6), '0', STR_PAD_LEFT);
+        case 4:
+            return '%' . decbin(mt_rand(0, 255));
+        case 5:
+            return '&' . decoct(mt_rand(0, 4095));
+        case 6:
+            return mt_rand(0, 100) . '.' . mt_rand(0, 999);
+        case 7:
+            return "'" . chr(mt_rand(0x41, 0x5A)) . "'";
+        case 8:
+            return '0x' . dechex(mt_rand(0, 0xFFFFFFFF));
+        case 9:
+            return (string) mt_rand(2000000000, 2147483647);
+        case 10:
+            return pick(['sym1', 'sym2', 'label1', '.local', 'undefined_sym', '*', 'fl']);
+        case 11:
+            return '"' . pick(['', 'a', 'abc', 'Hello']) . '"';
+        default:
+            return '[' . number() . ', ' . number() . ']';
+    }
 }
 
 function expression(int $depth = 0): string
@@ -75,69 +98,96 @@ function expression(int $depth = 0): string
             return number();
         }
 
-        return match (mt_rand(0, 3)) {
-            0 => '(' . expression($depth + 1) . ' ' . pick(['+', '-', '&', '|', 'xor', '<<', '>>']) . ' ' . expression($depth + 1) . ') & 255',
-            1 => '<(' . expression($depth + 1) . ' * ' . expression($depth + 1) . ')',
-            2 => 'int(' . expression($depth + 1) . ') & 127',
-            default => '(' . expression($depth + 1) . ' = ' . expression($depth + 1) . ')',
-        };
+        switch (mt_rand(0, 3)) {
+            case 0:
+                return '(' . expression($depth + 1) . ' ' . pick(['+', '-', '&', '|', 'xor', '<<', '>>']) . ' ' . expression($depth + 1) . ') & 255';
+            case 1:
+                return '<(' . expression($depth + 1) . ' * ' . expression($depth + 1) . ')';
+            case 2:
+                return 'int(' . expression($depth + 1) . ') & 127';
+            default:
+                return '(' . expression($depth + 1) . ' = ' . expression($depth + 1) . ')';
+        }
     }
 
     if ($depth > 3 || mt_rand(0, 3) === 0) {
         return number();
     }
 
-    return match (mt_rand(0, 6)) {
-        0, 1, 2 => expression($depth + 1) . ' ' . pick(['+', '-', '*', '/', '%', '^', '<<', '>>', '>>>', '&', '|', 'xor', 'div', 'mod', '=', '!=', '<', '<=', '>', '>=', '<>']) . ' ' . expression($depth + 1),
-        3 => pick(['-', '!', '<', '>', '^', 'not ']) . expression($depth + 1),
-        4 => '(' . expression($depth + 1) . ')',
-        5 => pick(['int', 'float', 'sin', 'cos', 'arctan', 'len', 'is_number', 'is_string', 'is_list', 'chr', 'dec', 'hex', 'addr', 'reverse']) . '(' . expression($depth + 1) . ')',
-        default => expression($depth + 1) . '[' . mt_rand(-2, 2) . ']',
-    };
+    switch (mt_rand(0, 6)) {
+        case 0:
+        case 1:
+        case 2:
+            return expression($depth + 1) . ' ' . pick(['+', '-', '*', '/', '%', '^', '<<', '>>', '>>>', '&', '|', 'xor', 'div', 'mod', '=', '!=', '<', '<=', '>', '>=', '<>']) . ' ' . expression($depth + 1);
+        case 3:
+            return pick(['-', '!', '<', '>', '^', 'not ']) . expression($depth + 1);
+        case 4:
+            return '(' . expression($depth + 1) . ')';
+        case 5:
+            return pick(['int', 'float', 'sin', 'cos', 'arctan', 'len', 'is_number', 'is_string', 'is_list', 'chr', 'dec', 'hex', 'addr', 'reverse']) . '(' . expression($depth + 1) . ')';
+        default:
+            return expression($depth + 1) . '[' . mt_rand(-2, 2) . ']';
+    }
 }
 
 function statement(): string
 {
-    return match (mt_rand(0, 19)) {
-        0, 1 => "\t!by " . expression(),
-        2 => "\t!wo " . expression() . ', ' . expression(),
-        3 => "\t!info " . expression(),
-        4 => "\tsym" . mt_rand(1, 2) . ' = ' . expression(),
-        5 => "\t!set fl = " . expression(),
-        6 => 'label' . mt_rand(1, 3),
-        7 => "\t" . pick(['lda', 'sta', 'ldx', 'cmp', 'adc', 'jmp', 'jsr', 'inc', 'bit', 'asl', 'bne', 'beq'])
-            . ' ' . pick(['#', '', '(', '']) . expression() . pick(['', ',x', ',y', '),y', ',x)', ')']),
-        8 => "\t" . pick(['nop', 'rts', 'tax', 'pha', 'clc', 'sec']),
-        9 => "\t!text " . expression(),
-        10 => "\t!if " . expression() . " {\n\t\tnop\n\t} else {\n\t\t!by 1\n\t}",
-        11 => "\t!for i, " . mt_rand(0, 3) . ', ' . mt_rand(0, 3) . " {\n\t\t!by i\n\t}",
-        12 => "\t!fill " . mt_rand(0, 4) . ', ' . expression(),
-        13 => "-\t!by <-",
-        14 => "\t!32 " . expression(),
-        default => pick([
-            "\t!macro m" . mt_rand(1, 2) . " .a {\n\t\t!by .a\n.l\tnop\n\t}",
-            "\t+m" . mt_rand(1, 2) . ' ' . expression(),
-            "\t!zone z" . mt_rand(1, 2) . " {\n.x\t!by .x\n\t}",
-            '.loc' . mt_rand(1, 2) . "\t!by .loc1",
-            '@c' . mt_rand(1, 2) . "\t!wo @c1",
-            "\t!pseudopc $" . dechex(mt_rand(0, 0xFFFF)) . " {\nlbl\t!wo *, &lbl\n\t}",
-            "\t!cpu " . pick(['6502', '65c02', '65816', '65ce02', 'm65', 'nmos6502', 'c64dtv2']) . " {\n\t\t" . pick(['lda (1),z', 'bra *', 'lax 1', 'ldq 1', 'rep #3', 'stz 4', 'brl *']) . "\n\t}",
-            "\t!cpu 65816 {\n\t!al\n\t\tlda #" . expression() . "\n\t}",
-            "\t!text \"a\\n\\x41\\\\" . pick(['', '\\q', '\\x4']) . "\"",
-            "\t!hex " . pick(['00ff', '0 1', 'abc', 'de ad be ef']),
-            "\t!align " . pick(['1', '3', '255']) . ', 0',
-            "\t!skip " . mt_rand(0, 3),
-            "\t" . pick(['!scr', '!pet', '!raw']) . ' "Hello@[]", ' . expression(),
-            "\t!ct pet {\n\t\t!tx \"AbC\", 'x'\n\t}",
-            "\tbne +\n\tnop\n+\tnop",
-            "\t!ifdef sym" . mt_rand(1, 3) . " { !by 1 } else { !by 2 }",
-            "\t!for x in " . expression() . " {\n\t\t!by x\n\t}",
-            "\t!info ?(sym1)",
-            "\t!do while " . expression() . " { !break }",
-            "\t!xor $" . dechex(mt_rand(0, 255)) . " { !by 1, 2 }",
-            "\t!be16 " . expression() . "\n\t!le24 " . expression(),
-        ]),
-    };
+    switch (mt_rand(0, 19)) {
+        case 0:
+        case 1:
+            return "\t!by " . expression();
+        case 2:
+            return "\t!wo " . expression() . ', ' . expression();
+        case 3:
+            return "\t!info " . expression();
+        case 4:
+            return "\tsym" . mt_rand(1, 2) . ' = ' . expression();
+        case 5:
+            return "\t!set fl = " . expression();
+        case 6:
+            return 'label' . mt_rand(1, 3);
+        case 7:
+            return "\t" . pick(['lda', 'sta', 'ldx', 'cmp', 'adc', 'jmp', 'jsr', 'inc', 'bit', 'asl', 'bne', 'beq'])
+                . ' ' . pick(['#', '', '(', '']) . expression() . pick(['', ',x', ',y', '),y', ',x)', ')']);
+        case 8:
+            return "\t" . pick(['nop', 'rts', 'tax', 'pha', 'clc', 'sec']);
+        case 9:
+            return "\t!text " . expression();
+        case 10:
+            return "\t!if " . expression() . " {\n\t\tnop\n\t} else {\n\t\t!by 1\n\t}";
+        case 11:
+            return "\t!for i, " . mt_rand(0, 3) . ', ' . mt_rand(0, 3) . " {\n\t\t!by i\n\t}";
+        case 12:
+            return "\t!fill " . mt_rand(0, 4) . ', ' . expression();
+        case 13:
+            return "-\t!by <-";
+        case 14:
+            return "\t!32 " . expression();
+        default:
+            return pick([
+                "\t!macro m" . mt_rand(1, 2) . " .a {\n\t\t!by .a\n.l\tnop\n\t}",
+                "\t+m" . mt_rand(1, 2) . ' ' . expression(),
+                "\t!zone z" . mt_rand(1, 2) . " {\n.x\t!by .x\n\t}",
+                '.loc' . mt_rand(1, 2) . "\t!by .loc1",
+                '@c' . mt_rand(1, 2) . "\t!wo @c1",
+                "\t!pseudopc $" . dechex(mt_rand(0, 0xFFFF)) . " {\nlbl\t!wo *, &lbl\n\t}",
+                "\t!cpu " . pick(['6502', '65c02', '65816', '65ce02', 'm65', 'nmos6502', 'c64dtv2']) . " {\n\t\t" . pick(['lda (1),z', 'bra *', 'lax 1', 'ldq 1', 'rep #3', 'stz 4', 'brl *']) . "\n\t}",
+                "\t!cpu 65816 {\n\t!al\n\t\tlda #" . expression() . "\n\t}",
+                "\t!text \"a\\n\\x41\\\\" . pick(['', '\\q', '\\x4']) . "\"",
+                "\t!hex " . pick(['00ff', '0 1', 'abc', 'de ad be ef']),
+                "\t!align " . pick(['1', '3', '255']) . ', 0',
+                "\t!skip " . mt_rand(0, 3),
+                "\t" . pick(['!scr', '!pet', '!raw']) . ' "Hello@[]", ' . expression(),
+                "\t!ct pet {\n\t\t!tx \"AbC\", 'x'\n\t}",
+                "\tbne +\n\tnop\n+\tnop",
+                "\t!ifdef sym" . mt_rand(1, 3) . " { !by 1 } else { !by 2 }",
+                "\t!for x in " . expression() . " {\n\t\t!by x\n\t}",
+                "\t!info ?(sym1)",
+                "\t!do while " . expression() . " { !break }",
+                "\t!xor $" . dechex(mt_rand(0, 255)) . " { !by 1, 2 }",
+                "\t!be16 " . expression() . "\n\t!le24 " . expression(),
+            ]);
+    }
 }
 
 function program(): string
@@ -187,7 +237,7 @@ for ($n = 0; $n < $count; ++$n) {
         $problems[] = 'success';
     }
 
-    if ($expected->diagnostics !== array_map(strval(...), $result->diagnostics())) {
+    if ($expected->diagnostics !== array_map(\Closure::fromCallable('strval'), $result->diagnostics())) {
         $problems[] = 'diagnostics';
     }
 
@@ -195,7 +245,7 @@ for ($n = 0; $n < $count; ++$n) {
         $problems[] = 'binary';
     }
 
-    if ($expected->symbolList !== null && $expected->symbolList !== $result->symbolList()?->toString()) {
+    if ($expected->symbolList !== null && $expected->symbolList !== (($nullsafeVariable1 = $result->symbolList()) ? $nullsafeVariable1->toString() : null)) {
         $problems[] = 'symbol list';
     }
 

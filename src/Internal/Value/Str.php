@@ -21,11 +21,15 @@ namespace AcmePhp\Internal\Value;
  *
  * @internal
  */
-final readonly class Str implements Value
+final class Str implements Value
 {
-    public function __construct(
-        public string $bytes,
-    ) {
+    /**
+     * @readonly
+     */
+    public string $bytes;
+    public function __construct(string $bytes)
+    {
+        $this->bytes = $bytes;
     }
 
     public function typeName(): string

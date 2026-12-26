@@ -22,11 +22,15 @@ use AcmePhp\Exception\OutputException;
  * One generated artifact (binary, symbol list, ...), which can be returned
  * as a string, written to a file or stream, or sent to the output buffer.
  */
-final readonly class Output implements \Stringable
+final class Output
 {
-    public function __construct(
-        private string $contents,
-    ) {
+    /**
+     * @readonly
+     */
+    private string $contents;
+    public function __construct(string $contents)
+    {
+        $this->contents = $contents;
     }
 
     public function toString(): string
@@ -47,11 +51,11 @@ final readonly class Output implements \Stringable
     /**
      * Write to a file path (created or truncated) or to an open, writable stream.
      *
-     * @param string|resource $target
+     * @param mixed $target
      *
      * @throws OutputException
      */
-    public function writeTo(mixed $target): void
+    public function writeTo($target): void
     {
         if (is_string($target)) {
             $this->writeToPath($target);
@@ -86,9 +90,9 @@ final readonly class Output implements \Stringable
     }
 
     /**
-     * @param resource $stream
+     * @param mixed $stream
      */
-    private function writeToStream(mixed $stream): void
+    private function writeToStream($stream): void
     {
         $remaining = $this->contents;
         while ($remaining !== '') {
@@ -97,7 +101,7 @@ final readonly class Output implements \Stringable
                 throw new OutputException('Cannot write to output stream.');
             }
 
-            $remaining = substr($remaining, $written);
+            $remaining = (string) substr($remaining, $written);
         }
     }
 }

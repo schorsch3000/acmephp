@@ -16,17 +16,9 @@ declare(strict_types=1);
 
 namespace AcmePhp;
 
-/**
- * Output file formats, named like ACME's "--format" argument.
- */
-enum OutputFormat: string
+class OutputFormat
 {
-    /** No header, just the assembled binary. */
-    case Plain = 'plain';
-
-    /** 16-bit load address, then the assembled binary. */
-    case Cbm = 'cbm';
-
-    /** 16-bit load address, 16-bit length, assembled binary. */
-    case Apple = 'apple';
+    public const Plain = 'plain';
+    public const Cbm = 'cbm';
+    public const Apple = 'apple';
 }

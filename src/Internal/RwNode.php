@@ -23,16 +23,31 @@ namespace AcmePhp\Internal;
  */
 final class RwNode
 {
+    /**
+     * @readonly
+     */
+    public int $hash;
+    /**
+     * @readonly
+     */
+    public int $scope;
+    /**
+     * @readonly
+     */
+    public string $name;
     public ?RwNode $greaterThan = null;
 
     public ?RwNode $lessThanOrEqual = null;
 
-    public mixed $body = null;
+    /**
+     * @var mixed
+     */
+    public $body = null;
 
-    public function __construct(
-        public readonly int $hash,
-        public readonly int $scope,
-        public readonly string $name,
-    ) {
+    public function __construct(int $hash, int $scope, string $name)
+    {
+        $this->hash = $hash;
+        $this->scope = $scope;
+        $this->name = $name;
     }
 }

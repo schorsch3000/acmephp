@@ -16,14 +16,11 @@ declare(strict_types=1);
 
 namespace AcmePhp;
 
-enum Severity: string
+class Severity
 {
-    /** Output of "!debug". */
-    case Debug = 'debug';
-    /** Output of "!info", and additional info for errors (like the location of an earlier definition). */
-    case Info = 'info';
-    case Warning = 'warning';
-    case Error = 'error';
-    /** Error that made the assembler stop immediately. */
-    case Serious = 'serious';
+    public const Debug = 'debug';
+    public const Info = 'info';
+    public const Warning = 'warning';
+    public const Error = 'error';
+    public const Serious = 'serious';
 }

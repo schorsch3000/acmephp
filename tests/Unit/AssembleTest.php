@@ -13,7 +13,6 @@ use AcmePhp\Source\Source;
 use AcmePhp\Source\SourceKind;
 use AcmePhp\Source\SourceRequest;
 use AcmePhp\Source\SourceResolver;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -36,7 +35,7 @@ final class AssembleTest extends TestCase
      */
     private static function messages(Result $result): array
     {
-        return array_map(strval(...), $result->diagnostics());
+        return array_map(\Closure::fromCallable('strval'), $result->diagnostics());
     }
 
     public function testSimpleProgram(): void
@@ -59,8 +58,12 @@ final class AssembleTest extends TestCase
         yield 'default' => [null, '', 'ea'];
     }
 
-    #[DataProvider('formatProvider')]
-    public function testOutputFormats(?OutputFormat $format, string $to, string $expected): void
+    /**
+
+     * @dataProvider formatProvider
+
+     */
+    public function testOutputFormats(?string $format, string $to, string $expected): void
     {
         $result = self::assemble("\t{$to}\n\t*=\$1000\n\tnop\n", static fn (Assembler $assembler): Assembler => $assembler->setOutputFormat($format));
 
@@ -191,9 +194,9 @@ final class AssembleTest extends TestCase
         );
 
         // order follows ACME's symbol tree, as verified against the C version
-        self::assertSame("\tvalue\t= \$5\n\tstart\t= \$1000\t; unused\n", $result->symbolList()?->toString());
-        self::assertSame("\nal C:0005 .value\n\nal C:1000 .start\n", $result->viceLabels()?->toString());
-        self::assertStringContainsString('1001 a905', (string) $result->report()?->toString());
+        self::assertSame("\tvalue\t= \$5\n\tstart\t= \$1000\t; unused\n", ($nullsafeVariable1 = $result->symbolList()) ? $nullsafeVariable1->toString() : null);
+        self::assertSame("\nal C:0005 .value\n\nal C:1000 .start\n", ($nullsafeVariable2 = $result->viceLabels()) ? $nullsafeVariable2->toString() : null);
+        self::assertStringContainsString('1001 a905', (string) (($nullsafeVariable3 = $result->report()) ? $nullsafeVariable3->toString() : null));
     }
 
     public function testStrictModeFailsOnWarnings(): void

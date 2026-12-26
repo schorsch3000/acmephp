@@ -16,21 +16,17 @@ declare(strict_types=1);
 
 namespace AcmePhp;
 
-/**
- * Target processors, named like ACME's "--cpu" / "!cpu" arguments.
- */
-enum Cpu: string
+class Cpu
 {
-    case Mos6502 = '6502';
-    case Nmos6502 = 'nmos6502';
-    /** Alias of nmos6502 (6502 including undocumented opcodes). */
-    case Mos6510 = '6510';
-    case Wdc65c02 = '65c02';
-    case Rockwell65c02 = 'r65c02';
-    case W65c02 = 'w65c02';
-    case Wdc65816 = '65816';
-    case Csg65ce02 = '65ce02';
-    case Csg4502 = '4502';
-    case Mega65 = 'm65';
-    case C64Dtv2 = 'c64dtv2';
+    public const Mos6502 = '6502';
+    public const Nmos6502 = 'nmos6502';
+    public const Mos6510 = '6510';
+    public const Wdc65c02 = '65c02';
+    public const Rockwell65c02 = 'r65c02';
+    public const W65c02 = 'w65c02';
+    public const Wdc65816 = '65816';
+    public const Csg65ce02 = '65ce02';
+    public const Csg4502 = '4502';
+    public const Mega65 = 'm65';
+    public const C64Dtv2 = 'c64dtv2';
 }

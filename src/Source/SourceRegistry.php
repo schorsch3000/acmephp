@@ -26,6 +26,21 @@ namespace AcmePhp\Source;
  */
 final class SourceRegistry
 {
+    /**
+     * @var array<string, Source>
+     * @readonly
+     */
+    private array $sources;
+    /**
+     * @var array<string, Source>
+     * @readonly
+     */
+    private array $librarySources;
+    /**
+     * @var list<SourceResolver>
+     * @readonly
+     */
+    private array $resolvers;
     /** @var array<string, Source> */
     private array $bound = [];
 
@@ -37,11 +52,11 @@ final class SourceRegistry
      * @param array<string, Source> $librarySources library sources by name (without brackets)
      * @param list<SourceResolver>  $resolvers
      */
-    public function __construct(
-        private readonly array $sources,
-        private readonly array $librarySources,
-        private readonly array $resolvers,
-    ) {
+    public function __construct(array $sources, array $librarySources, array $resolvers)
+    {
+        $this->sources = $sources;
+        $this->librarySources = $librarySources;
+        $this->resolvers = $resolvers;
     }
 
     public static function key(string $name, bool $isLibrary): string
@@ -58,7 +73,7 @@ final class SourceRegistry
             || isset(($isLibrary ? $this->librarySources : $this->sources)[$name]);
     }
 
-    public function find(string $name, bool $isLibrary, SourceKind $kind, ?string $requestedBy): ?Source
+    public function find(string $name, bool $isLibrary, string $kind, ?string $requestedBy): ?Source
     {
         $key = self::key($name, $isLibrary);
         if (isset($this->bound[$key])) {

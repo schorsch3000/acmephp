@@ -21,14 +21,19 @@ namespace AcmePhp\Internal\Value;
  *
  * @internal
  */
-final readonly class Lst implements Value
+final class Lst implements Value
 {
+    /**
+     * @var list<Value>
+     * @readonly
+     */
+    public array $items;
     /**
      * @param list<Value> $items
      */
-    public function __construct(
-        public array $items,
-    ) {
+    public function __construct(array $items)
+    {
+        $this->items = $items;
     }
 
     public function typeName(): string

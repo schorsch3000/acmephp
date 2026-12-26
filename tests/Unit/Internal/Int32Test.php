@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace AcmePhp\Tests\Unit\Internal;
 
 use AcmePhp\Internal\Int32;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,7 +28,11 @@ final class Int32Test extends TestCase
         yield 'large' => [0x123456789ABC, 0x56789ABC];
     }
 
-    #[DataProvider('wrapProvider')]
+    /**
+
+     * @dataProvider wrapProvider
+
+     */
     public function testWrap(int $input, int $expected): void
     {
         self::assertSame($expected, Int32::wrap($input));
@@ -102,7 +105,11 @@ final class Int32Test extends TestCase
         yield 'infinity' => [INF, -2147483648];
     }
 
-    #[DataProvider('floatProvider')]
+    /**
+
+     * @dataProvider floatProvider
+
+     */
     public function testFromFloat(float $input, int $expected): void
     {
         self::assertSame($expected, Int32::fromFloat($input));

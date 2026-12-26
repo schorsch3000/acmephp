@@ -36,6 +36,19 @@ use AcmePhp\Source\SourceRegistry;
  */
 final class Engine
 {
+    /**
+     * @readonly
+     */
+    public Options $options;
+    /**
+     * @readonly
+     */
+    public SourceRegistry $registry;
+    /**
+     * @var list<string>
+     * @readonly
+     */
+    private array $entries;
     // dialects
     public const V0_85 = 0;
     public const V0_86 = 1;
@@ -232,21 +245,45 @@ final class Engine
 
     public bool $cpuXyAreLong = false;
 
-    public readonly Input $in;
+    /**
+     * @readonly
+     */
+    public Input $in;
 
-    public readonly Alu $alu;
+    /**
+     * @readonly
+     */
+    public Alu $alu;
 
-    public readonly SymbolTable $sym;
+    /**
+     * @readonly
+     */
+    public SymbolTable $sym;
 
-    public readonly Macros $macros;
+    /**
+     * @readonly
+     */
+    public Macros $macros;
 
-    public readonly OutputBuffer $out;
+    /**
+     * @readonly
+     */
+    public OutputBuffer $out;
 
-    public readonly Mnemonics $mnemo;
+    /**
+     * @readonly
+     */
+    public Mnemonics $mnemo;
 
-    public readonly PseudoOpcodes $po;
+    /**
+     * @readonly
+     */
+    public PseudoOpcodes $po;
 
-    public readonly Report $report;
+    /**
+     * @readonly
+     */
+    public Report $report;
 
     /** @var list<Diagnostic> */
     private array $diagnostics = [];
@@ -257,10 +294,13 @@ final class Engine
      * @param list<string> $entries
      */
     public function __construct(
-        public readonly Options $options,
-        public readonly SourceRegistry $registry,
-        private readonly array $entries,
+        Options $options,
+        SourceRegistry $registry,
+        array $entries
     ) {
+        $this->options = $options;
+        $this->registry = $registry;
+        $this->entries = $entries;
         $this->dialect = $options->dialect === null ? self::V_CURRENT : self::DIALECTS[$options->dialect];
         if ($options->testFeatures) {
             $this->dialect = self::V_FUTURE;
@@ -277,12 +317,20 @@ final class Engine
         $this->allWarningsAreErrors = $options->strict;
         $this->debugLevel = $options->debugLevel;
         $this->initialPc = $options->initialPc ?? self::NO_VALUE;
-        $this->cliOutfileFormat = match ($options->outputFormat) {
-            null => self::NO_VALUE,
-            OutputFormat::Apple => self::FORMAT_APPLE,
-            OutputFormat::Cbm => self::FORMAT_CBM,
-            OutputFormat::Plain => self::FORMAT_PLAIN,
-        };
+        switch ($options->outputFormat) {
+            case null:
+                $this->cliOutfileFormat = self::NO_VALUE;
+                break;
+            case OutputFormat::Apple:
+                $this->cliOutfileFormat = self::FORMAT_APPLE;
+                break;
+            case OutputFormat::Cbm:
+                $this->cliOutfileFormat = self::FORMAT_CBM;
+                break;
+            case OutputFormat::Plain:
+                $this->cliOutfileFormat = self::FORMAT_PLAIN;
+                break;
+        }
         $this->cliOutfileStart = $options->outputStart ?? self::NO_VALUE;
         $this->cliOutfileLimit = $options->outputEnd ?? self::NO_VALUE;
         $this->cliInitmem = $options->initMem ?? self::NO_VALUE;
@@ -290,7 +338,7 @@ final class Engine
         $this->sourceRecursionsLeft = $this->sanityLimit;
 
         $this->section = new Section(SymbolTable::SCOPE_GLOBAL, 'during', 'init', SymbolTable::SCOPE_GLOBAL);
-        $initialCpu = CpuType::find($options->cpu->value);
+        $initialCpu = CpuType::find($options->cpu);
         assert($initialCpu instanceof CpuType);
         $this->cpu = $initialCpu;
 
@@ -317,12 +365,12 @@ final class Engine
             $this->doActualWork();
             // any error would have made the pass give up
             $success = true;
-        } catch (GiveUp) {
+        } catch (GiveUp $exception) {
             $success = false;
         }
 
         if (!$success) {
-            return new Result(new Output(''), $this->diagnostics, success: false);
+            return new Result(new Output(''), $this->diagnostics, null, null, null, null, null, false);
         }
 
         $symbolList = ($this->options->symbolList || $this->poSymbollist !== null) ? new Output($this->sym->symbolList()) : null;
@@ -460,7 +508,10 @@ final class Engine
         return $header . $body;
     }
 
-    private function failOutput(string $message): never
+    /**
+     * @return never
+     */
+    private function failOutput(string $message)
     {
         $this->diagnostics[] = new Diagnostic(Severity::Serious, $message);
         ++$this->errors;
@@ -469,7 +520,7 @@ final class Engine
 
     private function cpuPassInit(): void
     {
-        $cpu = CpuType::find($this->options->cpu->value);
+        $cpu = CpuType::find($this->options->cpu);
         assert($cpu instanceof CpuType);
         $this->cpu = $cpu;
         $this->cpuAIsLong = false;
@@ -521,8 +572,10 @@ final class Engine
     }
 
     // messages
-
-    public function giveUp(): never
+    /**
+     * @return never
+     */
+    public function giveUp()
     {
         throw new GiveUp();
     }
@@ -575,7 +628,7 @@ final class Engine
     /**
      * @param array{string, int}|null $location
      */
-    private function addDiagnostic(Severity $severity, string $message, ?array $location, ?string $section): void
+    private function addDiagnostic(string $severity, string $message, ?array $location, ?string $section): void
     {
         [$file, $line] = $location ?? $this->in->location();
         $this->diagnostics[] = new Diagnostic(
@@ -630,7 +683,10 @@ final class Engine
         $this->throwMessage(self::LEVEL_INFO, $infoMessage, [$oldFile, $oldLine], 'earlier section');
     }
 
-    public function bug(string $message): never
+    /**
+     * @return never
+     */
+    public function bug(string $message)
     {
         $this->throwWarning('Bug in ACME, code follows');
         // the C version prints the code as "(0x%x:)" outside of the message format
@@ -901,7 +957,7 @@ final class Engine
         }
 
         if (($this->inAddrBlock || ($this->statementFlags & self::SF_ADDR_PREFIX) !== 0) && $result instanceof Num) {
-            $result = $result->with(refs: 1);
+            $result = $result->with(null, null, null, 1);
         }
 
         $this->sym->setObject($symbol, $result, $powers);
@@ -937,7 +993,7 @@ final class Engine
             return;
         }
 
-        if (str_starts_with($this->dyna, "\xa0") || str_starts_with($this->dyna, "\xc2\xa0")) {
+        if (strncmp($this->dyna, "\xa0", strlen("\xa0")) === 0 || strncmp($this->dyna, "\xc2\xa0", strlen("\xc2\xa0")) === 0) {
             $this->throwFinalpassWarning('Symbol name starts with a shift-space character.');
         }
 
@@ -1131,12 +1187,20 @@ final class Engine
         $forceBit = 0;
         if ($this->in->gb === 0x2B) {
             $byte = $this->in->getByte();
-            $forceBit = match ($byte) {
-                0x31 => Num::FORCES_8,
-                0x32 => Num::FORCES_16,
-                0x33 => Num::FORCES_24,
-                default => 0,
-            };
+            switch ($byte) {
+                case 0x31:
+                    $forceBit = Num::FORCES_8;
+                    break;
+                case 0x32:
+                    $forceBit = Num::FORCES_16;
+                    break;
+                case 0x33:
+                    $forceBit = Num::FORCES_24;
+                    break;
+                default:
+                    $forceBit = 0;
+                    break;
+            }
             if ($forceBit !== 0) {
                 $this->in->getByte();
             } else {

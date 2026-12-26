@@ -28,19 +28,33 @@ use AcmePhp\Internal\Value\Value;
  */
 final class SymbolTable
 {
+    /**
+     * @readonly
+     */
+    private Engine $e;
     public const SCOPE_GLOBAL = 0;
 
-    public readonly Forest $symbols;
+    /**
+     * @readonly
+     */
+    public Forest $symbols;
 
-    private readonly Forest $zones;
+    /**
+     * @readonly
+     */
+    private Forest $zones;
 
     private int $nextNonglobalScope = 1;
 
-    private readonly Section $outerSection;
+    /**
+     * @readonly
+     */
+    private Section $outerSection;
 
     public function __construct(
-        private readonly Engine $e,
+        Engine $e
     ) {
+        $this->e = $e;
         $this->symbols = new Forest();
         $this->zones = new Forest();
         $this->outerSection = new Section(self::SCOPE_GLOBAL, 'Zone', Engine::UNTITLED, self::SCOPE_GLOBAL);
@@ -85,7 +99,7 @@ final class SymbolTable
         $e = $this->e;
         if (!$symbol->object instanceof \AcmePhp\Internal\Value\Value) {
             $symbol->object = $new;
-        } elseif ($symbol->object::class !== $new::class) {
+        } elseif (get_class($symbol->object) !== get_class($new)) {
             if (($powers & Engine::POWER_CHANGE_OBJTYPE) === 0) {
                 $e->throwRedefError(Engine::SYMBOL_DEFINED, $symbol->defFile, $symbol->defLine, 'Previous definition.');
             }
@@ -139,7 +153,7 @@ final class SymbolTable
 
             $ownFlags |= $otherFlags & (Num::FITS_BYTE | Num::EVER_UNDEFINED);
 
-            return [$new->with(flags: $ownFlags), $redefined];
+            return [$new->with(null, $ownFlags), $redefined];
         }
 
         return [$new, !$acceptChange && Alu::differs($self, $new)];
@@ -166,7 +180,7 @@ final class SymbolTable
         }
 
         if (!$symbol->hasBeenRead) {
-            $symbol->object = $object->with(flags: ($object->flags & ~Num::FORCEBITS) | $forceBit);
+            $symbol->object = $object->with(null, ($object->flags & ~Num::FORCEBITS) | $forceBit);
 
             return;
         }
@@ -178,19 +192,26 @@ final class SymbolTable
 
     /**
      * Predefine a global symbol, like "-D SYMBOL=VALUE".
+     * @param float|int|string $value
      */
-    public function defineCli(string $name, int|float|string $value): void
+    public function defineCli(string $name, $value): void
     {
         $this->e->dyna = $name;
         $symbol = $this->find(self::SCOPE_GLOBAL);
         $symbol->defFile = '"-D SYMBOL=VALUE"';
         $symbol->defLine = 1;
         $symbol->defPass = Engine::PASS_FIRST;
-        $symbol->object = match (true) {
-            is_int($value) => Num::int($value),
-            is_float($value) => Num::float($value),
-            default => new Str($value),
-        };
+        switch (true) {
+            case is_int($value):
+                $symbol->object = Num::int($value);
+                break;
+            case is_float($value):
+                $symbol->object = Num::float($value);
+                break;
+            default:
+                $symbol->object = new Str($value);
+                break;
+        }
     }
 
     /**
@@ -210,14 +231,14 @@ final class SymbolTable
 
         $object = $counter->object;
         if ($counter->defPass !== $e->passNumber) {
-            $object = $object->with(val: 0);
+            $object = $object->with(null, null, 0);
             $counter->object = $object;
             $counter->defPass = $e->passNumber;
         }
 
         $number = $object->intVal();
         if ($increment) {
-            $counter->object = $object->with(val: $number + 1);
+            $counter->object = $object->with(null, null, $number + 1);
         }
 
         $number &= PHP_INT_MAX;	// "unsigned long"
@@ -243,16 +264,29 @@ final class SymbolTable
             }
 
             $text .= "\t" . $node->name;
-            $text .= match ($object->flags & Num::FORCEBITS) {
-                Num::FORCES_16 => "+2\t= ",
-                Num::FORCES_16 | Num::FORCES_24, Num::FORCES_24 => "+3\t= ",
-                default => "\t= ",
-            };
-            $text .= match ($object->ntype) {
-                Num::UNDEFINED => ' _UNDEFINED_',
-                Num::INT => sprintf('$%x', $object->intVal() & 0xFFFFFFFF),
-                default => CFormat::float('%.30f', $object->floatVal()),
-            };
+            switch ($object->flags & Num::FORCEBITS) {
+                case Num::FORCES_16:
+                    $text .= "+2\t= ";
+                    break;
+                case Num::FORCES_16 | Num::FORCES_24:
+                case Num::FORCES_24:
+                    $text .= "+3\t= ";
+                    break;
+                default:
+                    $text .= "\t= ";
+                    break;
+            }
+            switch ($object->ntype) {
+                case Num::UNDEFINED:
+                    $text .= ' _UNDEFINED_';
+                    break;
+                case Num::INT:
+                    $text .= sprintf('$%x', $object->intVal() & 0xFFFFFFFF);
+                    break;
+                default:
+                    $text .= CFormat::float('%.30f', $object->floatVal());
+                    break;
+            }
             if (($object->flags & Num::EVER_UNDEFINED) !== 0) {
                 $text .= "\t; forward";
             }
@@ -351,8 +385,9 @@ final class SymbolTable
 
     /**
      * For debugging and tests: value of a global symbol.
+     * @return \AcmePhp\Internal\Value\Lst|\AcmePhp\Internal\Value\Num|\AcmePhp\Internal\Value\Str|null
      */
-    public function globalValue(string $name): Num|Str|Lst|null
+    public function globalValue(string $name)
     {
         [$node] = $this->symbols->scan($name, self::SCOPE_GLOBAL, false);
         if (!$node instanceof RwNode || !$node->body instanceof Symbol) {

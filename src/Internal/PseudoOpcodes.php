@@ -24,8 +24,12 @@ use AcmePhp\Source\SourceKind;
  *
  * @internal
  */
-final readonly class PseudoOpcodes
+final class PseudoOpcodes
 {
+    /**
+     * @readonly
+     */
+    private Engine $e;
     // how to handle end-of-statement after a pseudo opcode
     private const SKIP_REMAINDER = 0;
     private const ENSURE_EOS = 1;
@@ -36,21 +40,40 @@ final readonly class PseudoOpcodes
 
 
 
+    /**
+     * @readonly
+     */
     private Spacetime $initmemDefinition;
 
+    /**
+     * @readonly
+     */
     private Spacetime $toNameDefinition;
 
+    /**
+     * @readonly
+     */
     private Spacetime $toFormatDefinition;
 
+    /**
+     * @readonly
+     */
     private Spacetime $symbollistDefinition;
 
+    /**
+     * @readonly
+     */
     private Spacetime $outfilestartDefinition;
 
+    /**
+     * @readonly
+     */
     private Spacetime $outfilelimitDefinition;
 
     public function __construct(
-        private Engine $e,
+        Engine $e
     ) {
+        $this->e = $e;
         $this->initmemDefinition = new Spacetime();
         $this->toNameDefinition = new Spacetime();
         $this->toFormatDefinition = new Spacetime();
@@ -93,66 +116,143 @@ final readonly class PseudoOpcodes
 
         $this->e->in->skipSpace();
 
-        return match ($keyword) {
-            'initmem' => $this->poInitmem(),
-            'to' => $this->poTo(),
-            'sl', 'symbollist' => $this->poSymbollist(),
-            'outfilestart' => $this->poOutfilestart(),
-            'outfilestop', 'outfilelimit' => $this->poOutfilelimit(),
-            'xor' => $this->poXor(),
-            'by', 'byt', 'byte', '8', '08' => $this->poByte(),
-            'wo', 'word', '16' => $this->poWord(),
-            'be16' => $this->poBe16(),
-            'le16' => $this->poLe16(),
-            '24' => $this->poValue24(),
-            'be24' => $this->poBe24(),
-            'le24' => $this->poLe24(),
-            '32' => $this->poValue32(),
-            'be32' => $this->poBe32(),
-            'le32' => $this->poLe32(),
-            'h', 'hex' => $this->poHex(),
-            'cbm' => $this->poCbm(),
-            'ct', 'convtab' => $this->poConvtab(),
-            'tx', 'txt', 'text' => $this->poText(),
-            'raw' => $this->poRaw(),
-            'pet' => $this->poPet(),
-            'scr' => $this->poScr(),
-            'scrxor' => $this->poScrxor(),
-            'bin', 'binary' => $this->poBinary(),
-            'fi', 'fill' => $this->poFill(),
-            'skip' => $this->poSkip(),
-            'align' => $this->poAlign(),
-            'pseudopc' => $this->poPseudopc(),
-            'realpc' => $this->poRealpc(),
-            'cpu' => $this->poCpu(),
-            'al' => $this->poAl(),
-            'as' => $this->poAs(),
-            'rl' => $this->poRl(),
-            'rs' => $this->poRs(),
-            'set' => $this->poSet(),
-            'zn', 'zone' => $this->poZone(),
-            'sz', 'subzone' => $this->poSubzone(),
-            'src', 'source' => $this->poSource(),
-            'if' => $this->poIf(),
-            'ifdef' => $this->poIfdef(),
-            'ifndef' => $this->poIfndef(),
-            'for' => $this->poFor(),
-            'do' => $this->poDo(),
-            'while' => $this->poWhile(),
-            'macro' => $this->poMacro(),
-            'addr', 'address' => $this->poAddress(),
-            'nowarn' => $this->poNowarn(),
-            'break' => $this->poBreak(),
-            'continue' => $this->poContinue(),
-            'return' => $this->poReturn(),
-            'debug' => $this->poDebug(),
-            'info' => $this->poInfo(),
-            'warn' => $this->poWarn(),
-            'error' => $this->poError(),
-            'serious' => $this->poSerious(),
-            'eof', 'endoffile' => $this->poEndoffile(),
-            default => null,
-        };
+        switch ($keyword) {
+            case 'initmem':
+                return $this->poInitmem();
+            case 'to':
+                return $this->poTo();
+            case 'sl':
+            case 'symbollist':
+                return $this->poSymbollist();
+            case 'outfilestart':
+                return $this->poOutfilestart();
+            case 'outfilestop':
+            case 'outfilelimit':
+                return $this->poOutfilelimit();
+            case 'xor':
+                return $this->poXor();
+            case 'by':
+            case 'byt':
+            case 'byte':
+            case '8':
+            case '08':
+                return $this->poByte();
+            case 'wo':
+            case 'word':
+            case '16':
+                return $this->poWord();
+            case 'be16':
+                return $this->poBe16();
+            case 'le16':
+                return $this->poLe16();
+            case '24':
+                return $this->poValue24();
+            case 'be24':
+                return $this->poBe24();
+            case 'le24':
+                return $this->poLe24();
+            case '32':
+                return $this->poValue32();
+            case 'be32':
+                return $this->poBe32();
+            case 'le32':
+                return $this->poLe32();
+            case 'h':
+            case 'hex':
+                return $this->poHex();
+            case 'cbm':
+                return $this->poCbm();
+            case 'ct':
+            case 'convtab':
+                return $this->poConvtab();
+            case 'tx':
+            case 'txt':
+            case 'text':
+                return $this->poText();
+            case 'raw':
+                return $this->poRaw();
+            case 'pet':
+                return $this->poPet();
+            case 'scr':
+                return $this->poScr();
+            case 'scrxor':
+                return $this->poScrxor();
+            case 'bin':
+            case 'binary':
+                return $this->poBinary();
+            case 'fi':
+            case 'fill':
+                return $this->poFill();
+            case 'skip':
+                return $this->poSkip();
+            case 'align':
+                return $this->poAlign();
+            case 'pseudopc':
+                return $this->poPseudopc();
+            case 'realpc':
+                return $this->poRealpc();
+            case 'cpu':
+                return $this->poCpu();
+            case 'al':
+                return $this->poAl();
+            case 'as':
+                return $this->poAs();
+            case 'rl':
+                return $this->poRl();
+            case 'rs':
+                return $this->poRs();
+            case 'set':
+                return $this->poSet();
+            case 'zn':
+            case 'zone':
+                return $this->poZone();
+            case 'sz':
+            case 'subzone':
+                return $this->poSubzone();
+            case 'src':
+            case 'source':
+                return $this->poSource();
+            case 'if':
+                return $this->poIf();
+            case 'ifdef':
+                return $this->poIfdef();
+            case 'ifndef':
+                return $this->poIfndef();
+            case 'for':
+                return $this->poFor();
+            case 'do':
+                return $this->poDo();
+            case 'while':
+                return $this->poWhile();
+            case 'macro':
+                return $this->poMacro();
+            case 'addr':
+            case 'address':
+                return $this->poAddress();
+            case 'nowarn':
+                return $this->poNowarn();
+            case 'break':
+                return $this->poBreak();
+            case 'continue':
+                return $this->poContinue();
+            case 'return':
+                return $this->poReturn();
+            case 'debug':
+                return $this->poDebug();
+            case 'info':
+                return $this->poInfo();
+            case 'warn':
+                return $this->poWarn();
+            case 'error':
+                return $this->poError();
+            case 'serious':
+                return $this->poSerious();
+            case 'eof':
+            case 'endoffile':
+                return $this->poEndoffile();
+            default:
+                return null;
+        }
     }
 
     private function isKnown(string $keyword): bool
@@ -309,52 +409,52 @@ final readonly class PseudoOpcodes
 
     private function poByte(): int
     {
-        return $this->iterate($this->e->output8(...));
+        return $this->iterate(\Closure::fromCallable([$this->e, 'output8']));
     }
 
     private function poWord(): int
     {
-        return $this->iterate($this->bigEndian() ? $this->e->outputBe16(...) : $this->e->outputLe16(...));
+        return $this->iterate($this->bigEndian() ? \Closure::fromCallable([$this->e, 'outputBe16']) : \Closure::fromCallable([$this->e, 'outputLe16']));
     }
 
     private function poBe16(): int
     {
-        return $this->iterate($this->e->outputBe16(...));
+        return $this->iterate(\Closure::fromCallable([$this->e, 'outputBe16']));
     }
 
     private function poLe16(): int
     {
-        return $this->iterate($this->e->outputLe16(...));
+        return $this->iterate(\Closure::fromCallable([$this->e, 'outputLe16']));
     }
 
     private function poValue24(): int
     {
-        return $this->iterate($this->bigEndian() ? $this->e->outputBe24(...) : $this->e->outputLe24(...));
+        return $this->iterate($this->bigEndian() ? \Closure::fromCallable([$this->e, 'outputBe24']) : \Closure::fromCallable([$this->e, 'outputLe24']));
     }
 
     private function poBe24(): int
     {
-        return $this->iterate($this->e->outputBe24(...));
+        return $this->iterate(\Closure::fromCallable([$this->e, 'outputBe24']));
     }
 
     private function poLe24(): int
     {
-        return $this->iterate($this->e->outputLe24(...));
+        return $this->iterate(\Closure::fromCallable([$this->e, 'outputLe24']));
     }
 
     private function poValue32(): int
     {
-        return $this->iterate($this->bigEndian() ? $this->e->outputBe32(...) : $this->e->outputLe32(...));
+        return $this->iterate($this->bigEndian() ? \Closure::fromCallable([$this->e, 'outputBe32']) : \Closure::fromCallable([$this->e, 'outputLe32']));
     }
 
     private function poBe32(): int
     {
-        return $this->iterate($this->e->outputBe32(...));
+        return $this->iterate(\Closure::fromCallable([$this->e, 'outputBe32']));
     }
 
     private function poLe32(): int
     {
-        return $this->iterate($this->e->outputLe32(...));
+        return $this->iterate(\Closure::fromCallable([$this->e, 'outputLe32']));
     }
 
     private function poHex(): int
@@ -518,7 +618,7 @@ final readonly class PseudoOpcodes
                     break;
                 }
 
-                $e->outputObject($object, $e->output8(...), true, $xor);
+                $e->outputObject($object, \Closure::fromCallable([$e, 'output8']), true, $xor);
             } while ($in->acceptComma());
         } else {
             do {
@@ -539,7 +639,7 @@ final readonly class PseudoOpcodes
                         break;
                     }
 
-                    $e->outputObject($object, $e->output8(...), true, $xor);
+                    $e->outputObject($object, \Closure::fromCallable([$e, 'output8']), true, $xor);
                 }
             } while ($in->acceptComma());
         }
@@ -1294,7 +1394,7 @@ final readonly class PseudoOpcodes
         $symbol->hasBeenRead = true;
         $counter = $first;
         while ($iterations !== 0) {
-            $symbol->object = $loopVar->with(val: $counter);
+            $symbol->object = $loopVar->with(null, null, $counter);
             $this->parseRamBlock($block);
             $counter = Int32::add($counter, $increment);
             $iterations = Int32::sub($iterations, 1);
@@ -1304,7 +1404,7 @@ final readonly class PseudoOpcodes
         }
 
         if ($newAlgorithm) {
-            $symbol->object = $loopVar->with(val: $counter);
+            $symbol->object = $loopVar->with(null, null, $counter);
         }
     }
 

@@ -23,12 +23,16 @@ namespace AcmePhp\Internal;
  */
 final class Section
 {
-    public function __construct(
-        public int $localScope,
-        public string $type,
-        public string $title,
-        public int $cheapScope,
-    ) {
+    public int $localScope;
+    public string $type;
+    public string $title;
+    public int $cheapScope;
+    public function __construct(int $localScope, string $type, string $title, int $cheapScope)
+    {
+        $this->localScope = $localScope;
+        $this->type = $type;
+        $this->title = $title;
+        $this->cheapScope = $cheapScope;
     }
 
     public function copyFrom(Section $other): void

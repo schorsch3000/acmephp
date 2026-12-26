@@ -19,8 +19,33 @@ namespace AcmePhp\Source;
 /**
  * A source the assembler needs but which is not in the configured source map.
  */
-final readonly class SourceRequest
+final class SourceRequest
 {
+    /**
+     * @var string
+     * @readonly
+     */
+    public string $name;
+    /**
+     * @var bool
+     * @readonly
+     */
+    public bool $isLibrary;
+    /**
+     * @var SourceKind
+     * @readonly
+     */
+    public string $kind;
+    /**
+     * @var string|null
+     * @readonly
+     */
+    public ?string $requestedBy;
+    /**
+     * @var array<string, Source>
+     * @readonly
+     */
+    public array $bound;
     /**
      * @param string                $name        file name exactly as written in the source, without quotes or brackets
      * @param bool                  $isLibrary   true for <library/file.a>, false for "file.a"
@@ -28,12 +53,12 @@ final readonly class SourceRequest
      * @param string|null           $requestedBy name of the source containing the directive, null for the entry point
      * @param array<string, Source> $bound       all sources bound so far in this run, by name (library names in <brackets>)
      */
-    public function __construct(
-        public string $name,
-        public bool $isLibrary,
-        public SourceKind $kind,
-        public ?string $requestedBy,
-        public array $bound,
-    ) {
+    public function __construct(string $name, bool $isLibrary, string $kind, ?string $requestedBy, array $bound)
+    {
+        $this->name = $name;
+        $this->isLibrary = $isLibrary;
+        $this->kind = $kind;
+        $this->requestedBy = $requestedBy;
+        $this->bound = $bound;
     }
 }

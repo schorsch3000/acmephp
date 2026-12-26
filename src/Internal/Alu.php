@@ -28,6 +28,10 @@ use AcmePhp\Internal\Value\Value;
  */
 final class Alu
 {
+    /**
+     * @readonly
+     */
+    private Engine $e;
     private const GROUP_SPECIAL = 0;
     private const GROUP_MONADIC = 1;
     private const GROUP_DYADIC = 2;
@@ -196,9 +200,9 @@ final class Alu
 
     private bool $isParenthesized = false;
 
-    public function __construct(
-        private readonly Engine $e,
-    ) {
+    public function __construct(Engine $e)
+    {
+        $this->e = $e;
     }
 
     private function pushInt(int $value, int $flags = 0, int $refs = 0): void
@@ -956,16 +960,24 @@ final class Alu
     private function monadic(Value $self, int $op): Value
     {
         if ($self instanceof Num) {
-            return match ($op) {
-                self::OP_ADDRESS => $self->with(refs: 1),
-                self::OP_ISNUMBER => Num::int(1),
-                self::OP_ISLIST, self::OP_ISSTRING => Num::int(0),
-                default => match ($self->ntype) {
-                    Num::UNDEFINED => $this->undefMonadic($self, $op),
-                    Num::INT => $this->intMonadic($self, $op),
-                    default => $this->floatMonadic($self, $op),
-                },
-            };
+            switch ($op) {
+                case self::OP_ADDRESS:
+                    return $self->with(null, null, null, 1);
+                case self::OP_ISNUMBER:
+                    return Num::int(1);
+                case self::OP_ISLIST:
+                case self::OP_ISSTRING:
+                    return Num::int(0);
+                default:
+                    switch ($self->ntype) {
+                        case Num::UNDEFINED:
+                            return $this->undefMonadic($self, $op);
+                        case Num::INT:
+                            return $this->intMonadic($self, $op);
+                        default:
+                            return $this->floatMonadic($self, $op);
+                    }
+            }
         }
 
         if ($self instanceof Lst) {
@@ -1009,21 +1021,21 @@ final class Alu
         switch ($op) {
             case self::OP_INT:
             case self::OP_FLOAT:
-                return $self->with(refs: 0);
+                return $self->with(null, null, null, 0);
             case self::OP_SIN:
             case self::OP_COS:
             case self::OP_TAN:
             case self::OP_ARCSIN:
             case self::OP_ARCCOS:
             case self::OP_ARCTAN:
-                return $self->with(flags: $self->flags & ~Num::FITS_BYTE, refs: 0);
+                return $self->with(null, $self->flags & ~Num::FITS_BYTE, null, 0);
             case self::OP_NOT:
             case self::OP_NEGATE:
-                return $self->with(flags: $self->flags & ~Num::FITS_BYTE, refs: -$self->refs);
+                return $self->with(null, $self->flags & ~Num::FITS_BYTE, null, -$self->refs);
             case self::OP_LOWBYTEOF:
             case self::OP_HIGHBYTEOF:
             case self::OP_BANKBYTEOF:
-                return $self->with(flags: ($self->flags | Num::FITS_BYTE) & ~Num::FORCEBITS, refs: 0);
+                return $self->with(null, ($self->flags | Num::FITS_BYTE) & ~Num::FORCEBITS, null, 0);
             case self::OP_CHR:
                 ++$this->e->undefineds;
 
@@ -1045,7 +1057,7 @@ final class Alu
         $value = $self->intVal();
         switch ($op) {
             case self::OP_INT:
-                return $self->with(refs: 0);
+                return $self->with(null, null, null, 0);
             case self::OP_FLOAT:
                 return new Num(Num::FLOAT, $self->flags, (float) $value, 0);
             case self::OP_SIN:
@@ -1082,7 +1094,7 @@ final class Alu
 
         $this->unsupportedOperation(null, $op, $self);
 
-        return $self->with(refs: 0);
+        return $self->with(null, null, null, 0);
     }
 
     /**
@@ -1107,7 +1119,7 @@ final class Alu
             case self::OP_INT:
                 return new Num(Num::INT, $self->flags, Int32::fromFloat($value), 0);
             case self::OP_FLOAT:
-                return $self->with(refs: 0);
+                return $self->with(null, null, null, 0);
             case self::OP_SIN:
                 return new Num(Num::FLOAT, $flags, sin($value), 0);
             case self::OP_COS:
@@ -1115,9 +1127,9 @@ final class Alu
             case self::OP_TAN:
                 return new Num(Num::FLOAT, $flags, tan($value), 0);
             case self::OP_ARCSIN:
-                return new Num(Num::FLOAT, $flags, $this->floatRanged($value, asin(...)), 0);
+                return new Num(Num::FLOAT, $flags, $this->floatRanged($value, \Closure::fromCallable('asin')), 0);
             case self::OP_ARCCOS:
-                return new Num(Num::FLOAT, $flags, $this->floatRanged($value, acos(...)), 0);
+                return new Num(Num::FLOAT, $flags, $this->floatRanged($value, \Closure::fromCallable('acos')), 0);
             case self::OP_ARCTAN:
                 return new Num(Num::FLOAT, $flags, atan($value), 0);
             case self::OP_NEGATE:
@@ -1132,7 +1144,7 @@ final class Alu
 
         $this->unsupportedOperation(null, $op, $self);
 
-        return $self->with(refs: 0);
+        return $self->with(null, null, null, 0);
     }
 
     // dyadic operators
@@ -1227,8 +1239,9 @@ final class Alu
 
     /**
      * Fix result flags and refs after dyadic operation.
+     * @param float|int $value
      */
-    private static function afterDyadic(int $ntype, int|float $value, Num $self, Num $other, int $refs): Num
+    private static function afterDyadic(int $ntype, $value, Num $self, Num $other, int $refs): Num
     {
         $flags = $self->flags | ($other->flags & (Num::EVER_UNDEFINED | Num::FORCEBITS));
         $flags &= ~Num::FITS_BYTE;
@@ -1252,7 +1265,7 @@ final class Alu
                 case self::OP_GREATEROREQUAL:
                 case self::OP_GREATERTHAN:
                 case self::OP_NOTEQUAL:
-                    return $this->floatDyadic($self->with(ntype: Num::FLOAT, val: (float) $self->intVal()), $op, $other);
+                    return $this->floatDyadic($self->with(Num::FLOAT, null, (float) $self->intVal()), $op, $other);
                 case self::OP_LSR:
                 case self::OP_AND:
                 case self::OP_OR:
@@ -1263,7 +1276,7 @@ final class Alu
                 case self::OP_MODULO:
                 case self::OP_SHIFTLEFT:
                 case self::OP_ASR:
-                    $other = $other->with(ntype: Num::INT, val: Int32::fromFloat($other->floatVal()));
+                    $other = $other->with(Num::INT, null, Int32::fromFloat($other->floatVal()));
 
                     break;
                 default:
@@ -1388,7 +1401,7 @@ final class Alu
                 case self::OP_GREATERTHAN:
                 case self::OP_NOTEQUAL:
                 case self::OP_EQUALS:
-                    $other = $other->with(ntype: Num::FLOAT, val: (float) $other->intVal());
+                    $other = $other->with(Num::FLOAT, null, (float) $other->intVal());
 
                     break;
                 case self::OP_MODULO:
@@ -1447,7 +1460,7 @@ final class Alu
                 $this->e->throwFinalpassWarning(self::FLOAT_TO_INT);
                 // fall through
             case self::OP_MODULO:
-                return $this->intDyadic($self->with(ntype: Num::INT, val: Int32::fromFloat($a)), $op, $other);
+                return $this->intDyadic($self->with(Num::INT, null, Int32::fromFloat($a)), $op, $other);
             case self::OP_ADD:
                 $result = $a + $other->floatVal();
                 $refs = $self->refs + $other->refs;
@@ -1524,14 +1537,14 @@ final class Alu
     {
         switch ($op) {
             case self::OP_LIST_APPEND:
-                return new Lst([...$self->items, $other]);
+                return new Lst(array_merge($self->items, [$other]));
             case self::OP_ATINDEX:
                 $index = $this->validIndex(count($self->items), $self, $op, $other);
 
                 return $index === null ? $self : $self->items[$index];
             case self::OP_ADD:
                 if ($other instanceof Lst) {
-                    return new Lst([...$self->items, ...$other->items]);
+                    return new Lst(array_merge($self->items, $other->items));
                 }
 
                 break;
@@ -1612,7 +1625,7 @@ final class Alu
 
             foreach ($self->items as $index => $item) {
                 $otherItem = $other->items[$index];
-                if ($item::class !== $otherItem::class || self::differs($item, $otherItem)) {
+                if (get_class($item) !== get_class($otherItem) || self::differs($item, $otherItem)) {
                     return true;
                 }
             }
@@ -1633,15 +1646,18 @@ final class Alu
     public static function printValue(Value $value): string
     {
         if ($value instanceof Num) {
-            return match ($value->ntype) {
-                Num::UNDEFINED => '<UNDEFINED NUMBER>',
-                Num::INT => sprintf('%d (0x%x)', $value->intVal(), $value->intVal()),
-                default => CFormat::float('%.30g', $value->floatVal()),
-            };
+            switch ($value->ntype) {
+                case Num::UNDEFINED:
+                    return '<UNDEFINED NUMBER>';
+                case Num::INT:
+                    return sprintf('%d (0x%x)', $value->intVal(), $value->intVal());
+                default:
+                    return CFormat::float('%.30g', $value->floatVal());
+            }
         }
 
         if ($value instanceof Lst) {
-            return '[' . implode(', ', array_map(self::printValue(...), $value->items)) . ']';
+            return '[' . implode(', ', array_map(\Closure::fromCallable([self::class, 'printValue']), $value->items)) . ']';
         }
 
         assert($value instanceof Str);
@@ -1770,7 +1786,7 @@ final class Alu
      */
     public function anyInt2(): ?int
     {
-        return $this->anyInt1()?->intVal();
+        return ($nullsafeVariable1 = $this->anyInt1()) ? $nullsafeVariable1->intVal() : null;
     }
 
     /**
@@ -1804,7 +1820,7 @@ final class Alu
     /** @phpstan-impure */
     public function definedInt2(): ?int
     {
-        return $this->definedInt1()?->intVal();
+        return ($nullsafeVariable2 = $this->definedInt1()) ? $nullsafeVariable2->intVal() : null;
     }
 
     /**

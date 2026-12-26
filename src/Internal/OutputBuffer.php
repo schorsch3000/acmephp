@@ -26,6 +26,10 @@ use AcmePhp\Internal\Value\Num;
  */
 final class OutputBuffer
 {
+    /**
+     * @readonly
+     */
+    private Engine $e;
     public const SEGMENT_FLAG_OVERLAY = 1;
     public const SEGMENT_FLAG_INVISIBLE = 2;
 
@@ -61,7 +65,10 @@ final class OutputBuffer
 
     private int $statementSize = 0;
 
-    private readonly PseudoPc $outermostPseudoPc;
+    /**
+     * @readonly
+     */
+    private PseudoPc $outermostPseudoPc;
 
     private PseudoPc $pseudoPc;
 
@@ -71,8 +78,9 @@ final class OutputBuffer
     public string $loadedTable;
 
     public function __construct(
-        private readonly Engine $e,
+        Engine $e
     ) {
+        $this->e = $e;
         $this->outermostPseudoPc = new PseudoPc(null, 0);
         $this->pseudoPc = $this->outermostPseudoPc;
         $this->loadedTable = str_repeat("\0", 256);
@@ -380,7 +388,7 @@ final class OutputBuffer
             return ['', 0];
         }
 
-        return [substr($this->buffer, $start, $limit - $start), $start];
+        return [(string) substr($this->buffer, $start, $limit - $start), $start];
     }
 
     // pseudopc stuff
@@ -439,7 +447,7 @@ final class OutputBuffer
             $context = $context->outer;
         }
 
-        return $target->with(val: $value);
+        return $target->with(null, null, $value);
     }
 
     public function pseudoPcContext(): PseudoPc

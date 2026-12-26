@@ -26,15 +26,12 @@
         "source": "https://github.com/schorsch3000/acmephp"
     },
     "require": {
-        "php": ">=8.2"
+        "php": ">=7.4 <8.2",
+        "symfony/polyfill-php80": "^1.27"
     },
     "require-dev": {
         "ext-bcmath": "*",
-        "phpunit/phpunit": "^11.5",
-        "phpstan/phpstan": "^2.1",
-        "phpstan/phpstan-phpunit": "^2.0",
-        "phpstan/phpstan-strict-rules": "^2.0",
-        "rector/rector": "^2.0"
+        "phpunit/phpunit": "^9.6"
     },
     "autoload": {
         "psr-4": {
@@ -49,21 +46,10 @@
     "scripts": {
         "test": "phpunit --testsuite unit",
         "test:e2e": "phpunit --testsuite e2e",
-        "stan": "phpstan analyse",
-        "rector": "rector process --dry-run",
-        "rector:fix": "rector process",
-        "check": [
-            "@stan",
-            "@rector",
-            "@test"
-        ],
         "test:all": "phpunit",
         "fuzz": "php tools/fuzz.php"
     },
     "config": {
-        "sort-packages": true,
-        "allow-plugins": {
-            "phpstan/extension-installer": false
-        }
+        "sort-packages": true
     }
 }

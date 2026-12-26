@@ -32,14 +32,28 @@ use AcmePhp\Exception\SourceException;
 final class Source
 {
     /**
-     * @param resource|null $handle
+     * @readonly
      */
-    private function __construct(
-        private readonly SourceOrigin $origin,
-        private ?string $contents = null,
-        private readonly ?string $path = null,
-        private readonly mixed $handle = null,
-    ) {
+    private string $origin;
+    private ?string $contents = null;
+    /**
+     * @readonly
+     */
+    private ?string $path = null;
+    /**
+     * @var resource|null
+     * @readonly
+     */
+    private $handle = null;
+    /**
+     * @param mixed $handle
+     */
+    private function __construct(string $origin, ?string $contents = null, ?string $path = null, $handle = null)
+    {
+        $this->origin = $origin;
+        $this->contents = $contents;
+        $this->path = $path;
+        $this->handle = $handle;
     }
 
     /**
@@ -47,7 +61,7 @@ final class Source
      */
     public static function text(string $code): self
     {
-        return new self(SourceOrigin::Text, contents: $code);
+        return new self(SourceOrigin::Text, $code);
     }
 
     /**
@@ -55,7 +69,7 @@ final class Source
      */
     public static function binary(string $bytes): self
     {
-        return new self(SourceOrigin::Binary, contents: $bytes);
+        return new self(SourceOrigin::Binary, $bytes);
     }
 
     /**
@@ -67,25 +81,25 @@ final class Source
             throw new SourceException('Source path must not be empty.');
         }
 
-        return new self(SourceOrigin::Path, path: $path);
+        return new self(SourceOrigin::Path, null, $path);
     }
 
     /**
      * An open, readable stream. It is read from its current position to EOF
      * when the assembler first needs it. The handle is not closed.
      *
-     * @param resource $handle
+     * @param mixed $handle
      */
-    public static function handle(mixed $handle): self
+    public static function handle($handle): self
     {
         if (!is_resource($handle) || get_resource_type($handle) !== 'stream') {
             throw new SourceException('Source handle must be an open stream resource.');
         }
 
-        return new self(SourceOrigin::Handle, handle: $handle);
+        return new self(SourceOrigin::Handle, null, null, $handle);
     }
 
-    public function origin(): SourceOrigin
+    public function origin(): string
     {
         return $this->origin;
     }
@@ -95,12 +109,16 @@ final class Source
      */
     public function describe(): string
     {
-        return match ($this->origin) {
-            SourceOrigin::Path => 'file "' . $this->path . '"',
-            SourceOrigin::Handle => 'stream',
-            SourceOrigin::Text => 'text',
-            SourceOrigin::Binary => 'binary data',
-        };
+        switch ($this->origin) {
+            case SourceOrigin::Path:
+                return 'file "' . $this->path . '"';
+            case SourceOrigin::Handle:
+                return 'stream';
+            case SourceOrigin::Text:
+                return 'text';
+            case SourceOrigin::Binary:
+                return 'binary data';
+        }
     }
 
     /**
