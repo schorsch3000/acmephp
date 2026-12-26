@@ -22,5 +22,9 @@ for dir in src testing examples ACME_Lib; do
 done
 find "$DEST" -name 'index.html*' -delete
 
-make -s -C "$DEST/src" acme
+# No FMA contraction: gcc fuses a*b+c into one fused multiply-add when the
+# target has FMA (e.g. -march=native, or some CI runners), which rounds once
+# instead of twice and changes float results (examples/trigono.a). acmephp
+# follows strict IEEE double semantics, like the default x86-64 build.
+make -s -C "$DEST/src" CFLAGS="-O3 -Wall -Wstrict-prototypes -ffp-contract=off" acme
 echo "ACME r$REV built: $DEST/src/acme"
