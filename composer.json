@@ -29,6 +29,7 @@
         "php": ">=8.2"
     },
     "require-dev": {
+        "ext-bcmath": "*",
         "phpunit/phpunit": "^11.5",
         "phpstan/phpstan": "^2.1",
         "phpstan/phpstan-phpunit": "^2.0",

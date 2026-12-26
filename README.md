@@ -22,7 +22,13 @@ thousands of random programs.
 composer require schorsch3000/acmephp
 ```
 
-Requires PHP 8.2 or newer and no extensions.
+Requires PHP 7.4 or newer and no extensions. The code is written for PHP 8.2;
+for every release `X.Y.Z` CI also publishes `X.Y.Z.74`, a build downgraded with
+Rector for PHP 7.4 to 8.1. Composer picks the matching one automatically. In
+that build the enums (`Cpu`, `OutputFormat`, `Severity`, `SourceKind`,
+`SourceOrigin`) are classes with string constants, so comparisons like
+`$diagnostic->severity === Severity::Warning` work with both, but `->value`
+does not exist there.
 
 ## Usage
 
@@ -79,10 +85,11 @@ tools/fetch-acme.sh     # fetch and build the C reference ACME (r517) into var/
 composer test:e2e       # run ACME's test suite and examples against both and compare
 php tools/fuzz.php 1000 [SEED] [clean]   # differential fuzzing against the C version
 composer test:all       # unit and e2e tests
+tools/build-php74.sh    # build the PHP 7.4 version into var/build/php74
 ```
 
 CI runs PHPStan, Rector, the unit tests, the e2e comparison and a short
-fuzzing run on every supported PHP version. With
+fuzzing run on every supported PHP version, for the PHP 7.4 build too. With
 `ACMEPHP_REQUIRE_REFERENCE=1` the e2e tests fail instead of being skipped when
 the C version is not built.
 

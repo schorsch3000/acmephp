@@ -208,14 +208,16 @@ final class SymbolTable
             $e->bug('ForwardAnonCounterNotInt');
         }
 
+        $object = $counter->object;
         if ($counter->defPass !== $e->passNumber) {
-            $counter->object = $counter->object->with(val: 0);
+            $object = $object->with(val: 0);
+            $counter->object = $object;
             $counter->defPass = $e->passNumber;
         }
 
-        $number = $counter->object->intVal();
+        $number = $object->intVal();
         if ($increment) {
-            $counter->object = $counter->object->with(val: $number + 1);
+            $counter->object = $object->with(val: $number + 1);
         }
 
         $number &= PHP_INT_MAX;	// "unsigned long"

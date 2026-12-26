@@ -118,11 +118,10 @@ final class AssembleTest extends TestCase
             {
                 $this->requests[] = $request;
 
-                return match ($request->name) {
-                    'inc.a' => Source::text("\t!bin \"data.bin\"\n"),
-                    'data.bin' => Source::binary("\xAA"),
-                    default => null,
-                };
+                // no match() here: Rector's downgrade to PHP 7.4 breaks it inside an anonymous class
+                $sources = ['inc.a' => Source::text("\t!bin \"data.bin\"\n"), 'data.bin' => Source::binary("\xAA")];
+
+                return $sources[$request->name] ?? null;
             }
         };
 

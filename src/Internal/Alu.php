@@ -234,7 +234,7 @@ final class Alu
             $symbol->object = Num::undefined();
         } elseif ($checkPassNumber && $symbol->defPass !== $this->e->passNumber && $symbol->object instanceof Num) {
             // anonymous backward labels referenced before definition
-            $symbol->object = $symbol->object->with(ntype: Num::UNDEFINED);
+            $symbol->object = $symbol->object->with(Num::UNDEFINED);
         }
 
         $arg = $symbol->object;
