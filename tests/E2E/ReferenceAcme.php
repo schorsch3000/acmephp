@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AcmePhp\Tests\E2E;
 
+use AcmePhp\Diagnostic;
+
 /**
  * Runs the C reference implementation built by tools/fetch-acme.sh.
  */
@@ -78,6 +80,20 @@ final class ReferenceAcme
             $exitCode === 0 ? $read(self::VICE_FILE) : null,
             $exitCode === 0 ? $read(self::REPORT_FILE) : null,
         );
+    }
+
+    /**
+     * The diagnostics of acmephp, as they would appear after parsing ACME's
+     * output: a message containing a line break (e.g. "!info chr(10)")
+     * ends at the line break there.
+     *
+     * @param list<Diagnostic> $diagnostics
+     *
+     * @return list<string>
+     */
+    public static function asParsed(array $diagnostics): array
+    {
+        return self::parseDiagnostics(implode("\n", array_map(strval(...), $diagnostics)));
     }
 
     /**

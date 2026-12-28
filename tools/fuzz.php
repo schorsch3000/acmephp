@@ -187,7 +187,7 @@ for ($n = 0; $n < $count; ++$n) {
         $problems[] = 'success';
     }
 
-    if ($expected->diagnostics !== array_map(strval(...), $result->diagnostics())) {
+    if ($expected->diagnostics !== ReferenceAcme::asParsed($result->diagnostics())) {
         $problems[] = 'diagnostics';
     }
 
@@ -205,6 +205,14 @@ for ($n = 0; $n < $count; ++$n) {
         $file = sprintf('%s/case-%d-%d.a', $outDir, $seed, $n);
         file_put_contents($file, $code);
         echo 'MISMATCH (' . implode(', ', $problems) . "): $file\n";
+        if (getenv('GITHUB_ACTIONS') === 'true' && $mismatches <= 5) {
+            // annotations can be read without logging in, unlike job logs
+            $details = $code . "\n--- C:\n" . implode("\n", $expected->diagnostics)
+                . "\n--- acmephp:\n" . implode("\n", array_map(strval(...), $result->diagnostics()));
+            $escape = static fn (string $text): string => str_replace(['%', "\r", "\n"], ['%25', '%0D', '%0A'], $text);
+            echo '::error title=Fuzz mismatch (' . str_replace([':', ','], ['%3A', '%2C'], implode(' ', $problems)) . ")::"
+                . $escape(substr($details, 0, 4000)) . "\n";
+        }
     }
 }
 

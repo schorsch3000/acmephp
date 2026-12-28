@@ -138,7 +138,7 @@ final class UpstreamSuiteTest extends TestCase
         $result = $assembler->assemble();
 
         self::assertSame($expected->exitCode === 0, $result->isSuccess(), 'success');
-        self::assertSame($expected->diagnostics, array_map(strval(...), $result->diagnostics()), 'diagnostics');
+        self::assertSame($expected->diagnostics, ReferenceAcme::asParsed($result->diagnostics()), 'diagnostics');
         if ($expected->binary !== null) {
             self::assertSame(bin2hex($expected->binary), bin2hex($result->toString()), 'binary');
         }
